@@ -1,0 +1,48 @@
+# 依赖目录
+oh_modules/
+**/oh_modules/
+node_modules/
+**/node_modules/
+
+# 构建缓存与产物
+build/
+**/build/
+.hvigor/
+**/.hvigor/
+.cxx/
+**/.cxx/
+
+# IDE 与本地配置
+.idea/
+**/.idea/
+.vscode/
+local.properties
+**/local.properties
+
+# 预览器与测试缓存
+.preview/
+**/.preview/
+.test/
+**/.test/
+.appanalyzer/
+**/.appanalyzer/
+
+# 依赖锁定文件（多人协作时建议忽略，避免冲突）
+oh-package-lock.json5
+**/oh-package-lock.json5
+
+# 签名与证书文件（绝对不能提交）
+*.p12
+*.cer
+*.p7b
+*.csr
+
+# 系统与日志
+.DS_Store
+Thumbs.db
+*.log
+logs/
+*.tmp
+
+# 其他
+*.iml
