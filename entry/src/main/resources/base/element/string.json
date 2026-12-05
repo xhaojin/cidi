@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "module description"
+      "value": "次第：面向硕博研究生的科研规划与知识管理工具"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "次第主入口"
     },
     {
       "name": "EntryAbility_label",
-      "value": "label"
+      "value": "次第"
     }
   ]
 }

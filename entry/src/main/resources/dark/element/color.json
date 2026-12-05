@@ -1,8 +1,30 @@
 {
   "color": [
-    {
-      "name": "start_window_background",
-      "value": "#000000"
-    }
+    { "name": "start_window_background", "value": "#0E1118" },
+    { "name": "bg_page", "value": "#0E1118" },
+    { "name": "bg_elevated", "value": "#171B24" },
+    { "name": "bg_subtle", "value": "#202633" },
+    { "name": "bg_primary_soft", "value": "#1B2A52" },
+    { "name": "bg_success_soft", "value": "#153B31" },
+    { "name": "bg_warning_soft", "value": "#3B2E18" },
+    { "name": "bg_danger_soft", "value": "#3E2222" },
+    { "name": "text_primary", "value": "#F2F4FA" },
+    { "name": "text_secondary", "value": "#A8AFBD" },
+    { "name": "text_tertiary", "value": "#747C8C" },
+    { "name": "text_on_primary", "value": "#FFFFFF" },
+    { "name": "primary", "value": "#7E9CFF" },
+    { "name": "primary_pressed", "value": "#9AB2FF" },
+    { "name": "primary_light", "value": "#9AB2FF" },
+    { "name": "divider", "value": "#2A303D" },
+    { "name": "border", "value": "#303746" },
+    { "name": "input_bg", "value": "#1C2230" },
+    { "name": "tab_bar", "value": "#121620" },
+    { "name": "success", "value": "#58C9A2" },
+    { "name": "warning", "value": "#F2BE67" },
+    { "name": "danger", "value": "#F08A88" },
+    { "name": "hero_start", "value": "#1D3A8E" },
+    { "name": "hero_end", "value": "#315CC7" },
+    { "name": "shadow", "value": "#33000000" },
+    { "name": "scrim", "value": "#99000000" }
   ]
 }
