@@ -29,6 +29,9 @@ local.properties
 .appanalyzer/
 **/.appanalyzer/
 
+# Local-only documentation and release materials
+docs/
+
 # Dependency lock files (ignored for multi-person projects to avoid conflicts)
 oh-package-lock.json5
 **/oh-package-lock.json5
