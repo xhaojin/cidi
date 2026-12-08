@@ -31,6 +31,7 @@ local.properties
 
 # Local-only documentation and release materials
 docs/
+scripts/
 
 # Dependency lock files (ignored for multi-person projects to avoid conflicts)
 oh-package-lock.json5

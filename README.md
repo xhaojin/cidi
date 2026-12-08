@@ -2,8 +2,6 @@
 
 面向硕士、博士研究生的**科研规划与知识管理** HarmonyOS 应用。名字取“次第”之意：把长期研究拆成阶段，把阶段落进今天，按顺序推进。
 
-> 本项目是基于 5 张参考界面重新设计的**原创实现**，不是参考图的逐像素复刻。代码中的配色、图标、组件、文案与信息架构均为项目自有，参考图仅用于理解使用场景。
-
 ![次第应用图标](entry/src/main/resources/base/media/startIcon.png)
 
 ## 已实现
@@ -16,7 +14,7 @@
 - **我的**：个人资料编辑（姓名、学校、专业、身份阶段、研究方向）、研究统计、导出/导入 JSON 数据备份、清空全部数据；隐私声明使用华为应用市场隐私托管，应用内不再预置隐私/协议页。
 - **数据层**：本地优先，Preferences 持久化；所有写操作统一走 `AppRepository`，页面只订阅 `AppStorage`。
 - **设计系统**：统一 8pt 间距、色板、字号、圆角；提供浅色与深色资源；页面最大宽度 760vp，兼容平板。
-- **原创资产**：应用图标、启动图、20+ 个 SVG 图标。
+- **资源文件**：应用图标、启动图、20+ 个 SVG 图标。
 
 ## 技术栈
 
@@ -29,7 +27,6 @@
 | 状态 | `@StorageLink` + `AppStorage` |
 | 持久化 | `@kit.ArkData` Preferences（本地 JSON 快照） |
 | 系统能力 | 系统文件选择器、JSON 数据导出/导入、Toast、AlertDialog |
-| 测试依赖 | Hypium / Hamock（模板自带，尚未编写业务测试） |
 
 ## 目录结构
 
@@ -52,9 +49,7 @@ cidi/
 │  │  │  └─ base/media/              # 图标、应用图标、启动图
 │  │  └─ module.json5
 │  └─ build/default/outputs/default/ # HAP 构建产物
-├─ dist/                             # 正式上架 .app（已被 .gitignore 忽略）
 ├─ store/                            # 应用市场图标、手机/平板截图
-├─ docs/                             # 本地文档，不纳入 Git（见 .gitignore）
 ├─ build-profile.json5
 └─ hvigorfile.ts
 ```
@@ -66,35 +61,6 @@ cidi/
 1. 使用 DevEco Studio 26.0 或更高版本打开项目根目录。
 2. 等待 Sync 完成，连接真机或启动模拟器。
 3. 点击 Run。首次启动会自动写入演示数据，后续读写本地 Preferences。
-
-### 命令行构建（Windows，按本机路径调整）
-
-```powershell
-$env:DEVECO_SDK_HOME = "D:\software\DevEco Studio\sdk"
-$env:JAVA_HOME = "D:\software\DevEco Studio\jbr"
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-
-& "D:\software\DevEco Studio\tools\node\node.exe" `
-  "D:\software\DevEco Studio\tools\hvigor\hvigor\bin\hvigor.js" `
-  --mode module -p product=default assembleHap --no-daemon
-```
-
-当前正式包（2026-12-05）：
-
-```text
-BUILD SUCCESSFUL
-dist/cidi-1.0.0-release.app
-SHA256: FBF68466409D63F130F8EA218DE144B0821D4A6E758C4A9342A5617F58DB01E2
-Profile type: release
-```
-
-> 使用正式发布证书与 Release Profile 签名，可直接上传华为应用市场。上架材料与用户手册仅保留在本地 `docs/`，不纳入 Git。
->
-> 仓库中的 `build-profile.json5` 只保留无签名的模板；发布证书、Profile 与口令仅保存在本地（默认 `D:\上架应用密钥`），不入库。重新构建 release 包前需在本地恢复签名配置。
-
-## 本地文档
-
-上架说明、隐私政策、用户协议、应用介绍、用户手册、测试报告与软著清单仅保存在本地 `docs/`，不提交到 Git。
 
 ## 数据与状态设计
 
@@ -119,18 +85,6 @@ AppStorage  ──────►  AppRepository  ──────►  Prefere
 - 中文正文 13–15fp，标题 18–30fp；行高优先于字重堆叠。
 - 日程、里程碑使用时间轴而非拥挤的迷你月历；7 日日期条保证 44vp 触控区域。
 - 图表、标签、状态均同时使用文字与颜色，不依赖单一颜色传达信息。
-
-## 上线前必须替换 / 确认
-
-1. **包名**：当前为 `com.jinxianhao.cidi`，已与发布证书、Release Profile 绑定。如修改包名，必须同步更新 AGC 应用与签名 Profile。
-2. **签名**：已配置正式发布证书与 Release Profile；私钥和密码不要提交到公开仓库。
-3. **名称与商标**：确认“次第”在应用市场与第 9 / 42 类商标中可用。
-4. **隐私政策 / 用户协议**：AGC 已选择“隐私托管”；按本地 `docs/` 中的文案在协议服务中填写，应用内不预置隐私页或弹窗。
-5. **演示研究数据**：首次启动仍保留演示课题、文献与笔记，个人资料为空；上线前可按需清空，或改为首次启动引导。
-6. **备案**：按应用分发地区要求完成 APP 备案、软著登记等合规事项。
-7. **发布构建**：开启 release 混淆前先完整回归；当前 `obfuscation.enable` 为 `false`。
-
-上架清单与真机验证结果保留在本地 `docs/`，不纳入仓库。
 
 ## 后续迭代建议
 
