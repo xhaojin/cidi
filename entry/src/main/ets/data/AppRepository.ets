@@ -143,9 +143,13 @@ export class AppRepository {
     const context = AppRepository.context;
     const state = AppRepository.snapshot();
     const save = async (): Promise<void> => {
-      const store = await preferences.getPreferences(context, STORE_NAME);
-      await store.put(SNAPSHOT_KEY, JSON.stringify(state));
-      await store.flush();
+      try {
+        const store = await preferences.getPreferences(context, STORE_NAME);
+        await store.put(SNAPSHOT_KEY, JSON.stringify(state));
+        await store.flush();
+      } catch (error) {
+        // TODO: Implement error handling.
+      }
     };
     save().catch((error: Error) => {
       hilog.error(DOMAIN, TAG, 'Persist failed: %{public}s', error.message);
