@@ -58,7 +58,9 @@ export class AppTheme {
   static readonly FONT_MICRO: number = 11;
 
   // Layout
-  static readonly PAGE_MAX_WIDTH: number = 760;
+  // 手机单栏阅读宽度；宽度不足时由 width('100%') 自动收缩。
+  // 平板横屏时允许更宽的内容区，避免左右出现大面积空白。
+  static readonly PAGE_MAX_WIDTH: number = 1120;
   static readonly PAGE_PADDING: number = 20;
 }
 
