@@ -103,8 +103,17 @@ struct CreateTopicDialog {
 export struct TopicsView {
   @StorageLink(StoreKeys.TOPICS) topics: Topic[] = [];
   @State filterKey: string = 'all';
+  @State contentWidth: number = 0;
   onOpenTopic: (id: string) => void = () => {
   };
+
+  private isWide(): boolean {
+    return this.contentWidth >= 900;
+  }
+
+  private cardWidth(): string {
+    return this.isWide() ? '48.8%' : '100%';
+  }
   private filters: TopicFilterOption[] = [
     new TopicFilterOption('all', '全部'),
     new TopicFilterOption('active', '进行中'),
@@ -149,7 +158,7 @@ export struct TopicsView {
   }
 
   @Builder
-  TopicCard(item: Topic) {
+  TopicCard(item: Topic, cardWidth: string) {
     Column({ space: 12 }) {
       Row({ space: 10 }) {
         Text(item.title)
@@ -249,11 +258,12 @@ export struct TopicsView {
       }
       .width('100%')
     }
-    .width('100%')
+    .width(cardWidth)
     .padding(17)
     .backgroundColor($r('app.color.bg_elevated'))
     .borderRadius(AppTheme.RADIUS_LG)
     .border({ width: 1, color: $r('app.color.border') })
+    .margin({ bottom: 14 })
     .onClick(() => {
       this.onOpenTopic(item.id);
     })
@@ -314,9 +324,16 @@ export struct TopicsView {
               icon: $r('app.media.ic_folder')
             })
           } else {
-            ForEach(this.filteredTopics(), (item: Topic) => {
-              this.TopicCard(item)
-            }, (item: Topic) => `${item.id}_${item.progress}_${item.status}`)
+            Flex({
+              wrap: FlexWrap.Wrap,
+              justifyContent: FlexAlign.SpaceBetween,
+              alignItems: ItemAlign.Start
+            }) {
+              ForEach(this.filteredTopics(), (item: Topic) => {
+                this.TopicCard(item, this.cardWidth())
+              }, (item: Topic) => `${item.id}_${item.progress}_${item.status}_${this.isWide() ? 'w' : 'n'}`)
+            }
+            .width('100%')
           }
 
           Text('课题状态会随进度自动流转 · 完成度以里程碑与任务汇总')
@@ -335,6 +352,12 @@ export struct TopicsView {
           bottom: 28
         })
         .alignItems(HorizontalAlign.Start)
+        .onAreaChange((_oldValue: Area, newValue: Area) => {
+          const width = Number(newValue.width);
+          if (width > 0) {
+            this.contentWidth = width;
+          }
+        })
       }
       .width('100%')
       .alignItems(VerticalAlign.Top)

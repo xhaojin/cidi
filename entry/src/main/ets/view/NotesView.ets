@@ -28,8 +28,18 @@ export struct NotesView {
   @StorageLink(StoreKeys.NOTES) notes: Note[] = [];
   @State keyword: string = '';
   @State filterKey: string = 'all';
+  @State contentWidth: number = 0;
   onOpenNote: (id: string) => void = () => {
   };
+
+  private isWide(): boolean {
+    return this.contentWidth >= 900;
+  }
+
+  private cardWidth(): string {
+    return this.isWide() ? '48.8%' : '100%';
+  }
+
   private filters: NoteFilterOption[] = [
     new NoteFilterOption('all', '全部'),
     new NoteFilterOption('idea', '想法'),
@@ -106,7 +116,7 @@ export struct NotesView {
   }
 
   @Builder
-  NoteCard(item: Note) {
+  NoteCard(item: Note, cardWidth: string) {
     Column({ space: 10 }) {
       Row({ space: 8 }) {
         TagChip({
@@ -178,11 +188,12 @@ export struct NotesView {
       }
       .width('100%')
     }
-    .width('100%')
+    .width(cardWidth)
     .padding(16)
     .backgroundColor($r('app.color.bg_elevated'))
     .borderRadius(AppTheme.RADIUS_LG)
     .border({ width: 1, color: $r('app.color.border') })
+    .margin({ bottom: 14 })
     .onClick(() => {
       this.onOpenNote(item.id);
     })
@@ -247,9 +258,16 @@ export struct NotesView {
               icon: $r('app.media.ic_note')
             })
           } else {
-            ForEach(this.filteredNotes(), (item: Note) => {
-              this.NoteCard(item)
-            }, (item: Note) => `${item.id}_${item.updatedAt}_${item.pinned}`)
+            Flex({
+              wrap: FlexWrap.Wrap,
+              justifyContent: FlexAlign.SpaceBetween,
+              alignItems: ItemAlign.Start
+            }) {
+              ForEach(this.filteredNotes(), (item: Note) => {
+                this.NoteCard(item, this.cardWidth())
+              }, (item: Note) => `${item.id}_${item.updatedAt}_${item.pinned}_${this.isWide() ? 'w' : 'n'}`)
+            }
+            .width('100%')
           }
 
           Row({ space: 8 }) {
@@ -278,6 +296,12 @@ export struct NotesView {
           bottom: 28
         })
         .alignItems(HorizontalAlign.Start)
+        .onAreaChange((_oldValue: Area, newValue: Area) => {
+          const width = Number(newValue.width);
+          if (width > 0) {
+            this.contentWidth = width;
+          }
+        })
       }
       .width('100%')
       .alignItems(VerticalAlign.Top)

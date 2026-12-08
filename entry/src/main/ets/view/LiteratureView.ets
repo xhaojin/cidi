@@ -168,8 +168,17 @@ export struct LiteratureView {
   @StorageLink(StoreKeys.LITERATURE) literature: Literature[] = [];
   @State keyword: string = '';
   @State filterKey: string = 'all';
+  @State contentWidth: number = 0;
   onOpenLiterature: (id: string) => void = () => {
   };
+
+  private isWide(): boolean {
+    return this.contentWidth >= 900;
+  }
+
+  private cardWidth(): string {
+    return this.isWide() ? '48.8%' : '100%';
+  }
   private filters: LiteratureFilterOption[] = [
     new LiteratureFilterOption('all', '全部'),
     new LiteratureFilterOption('en', '英文'),
@@ -226,7 +235,7 @@ export struct LiteratureView {
   }
 
   @Builder
-  LiteratureCard(item: Literature) {
+  LiteratureCard(item: Literature, cardWidth: string) {
     Column({ space: 11 }) {
       Row({ space: 8 }) {
         Text(item.title)
@@ -285,11 +294,12 @@ export struct LiteratureView {
       }
       .width('100%')
     }
-    .width('100%')
+    .width(cardWidth)
     .padding(16)
     .backgroundColor($r('app.color.bg_elevated'))
     .borderRadius(AppTheme.RADIUS_LG)
     .border({ width: 1, color: $r('app.color.border') })
+    .margin({ bottom: 14 })
     .onClick(() => {
       this.onOpenLiterature(item.id);
     })
@@ -355,9 +365,16 @@ export struct LiteratureView {
                 icon: $r('app.media.ic_literature')
               })
             } else {
-              ForEach(this.filteredLiterature(), (item: Literature) => {
-                this.LiteratureCard(item)
-              }, (item: Literature) => `${item.id}_${item.progress}_${item.starred}`)
+              Flex({
+                wrap: FlexWrap.Wrap,
+                justifyContent: FlexAlign.SpaceBetween,
+                alignItems: ItemAlign.Start
+              }) {
+                ForEach(this.filteredLiterature(), (item: Literature) => {
+                  this.LiteratureCard(item, this.cardWidth())
+                }, (item: Literature) => `${item.id}_${item.progress}_${item.starred}_${this.isWide() ? 'w' : 'n'}`)
+              }
+              .width('100%')
             }
 
             Text('阅读进度会同步到首页统计')
@@ -376,6 +393,12 @@ export struct LiteratureView {
             bottom: 24
           })
           .alignItems(HorizontalAlign.Start)
+          .onAreaChange((_oldValue: Area, newValue: Area) => {
+            const width = Number(newValue.width);
+            if (width > 0) {
+              this.contentWidth = width;
+            }
+          })
         }
         .width('100%')
         .alignItems(VerticalAlign.Top)
