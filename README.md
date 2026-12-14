@@ -18,15 +18,15 @@
 
 ## 技术栈
 
-| 项目 | 说明 |
-| --- | --- |
-| 系统 | HarmonyOS 6.1 / API 26（项目当前配置） |
-| 语言 | ArkTS |
-| UI | ArkUI 声明式开发 |
+| 项目 | 说明                                           |
+| --- |----------------------------------------------|
+| 系统 | HarmonyOS 5.0.0 / API 12（项目当前配置）             |
+| 语言 | ArkTS                                        |
+| UI | ArkUI 声明式开发                                  |
 | 路由 | `Navigation` + `NavDestination`，一级页面用 `Tabs` |
-| 状态 | `@StorageLink` + `AppStorage` |
-| 持久化 | `@kit.ArkData` Preferences（本地 JSON 快照） |
-| 系统能力 | 系统文件选择器、JSON 数据导出/导入、Toast、AlertDialog |
+| 状态 | `@ObservedV2 @Trace @Local` + `AppStorageV2` |
+| 持久化 | `@kit.ArkData` Preferences（本地 JSON 快照）       |
+| 系统能力 | 系统文件选择器、JSON 数据导出/导入、Toast、AlertDialog       |
 
 ## 目录结构
 
@@ -58,17 +58,17 @@ cidi/
 
 ### DevEco Studio
 
-1. 使用 DevEco Studio 26.0 或更高版本打开项目根目录。
+1. 使用 DevEco Studio 6.1.0 或更高版本打开项目根目录。
 2. 等待 Sync 完成，连接真机或启动模拟器。
 3. 点击 Run。首次启动会自动写入演示数据，后续读写本地 Preferences。
 
 ## 数据与状态设计
 
 ```text
-UI (@StorageLink)
+UI (@Local)
       │ 读
       ▼
-AppStorage  ──────►  AppRepository  ──────►  Preferences
+AppStorageV2  ──────►  AppRepository  ──────►  Preferences
       ▲                    │
       └──── 写后替换数组 ───┘
 ```
@@ -85,12 +85,3 @@ AppStorage  ──────►  AppRepository  ──────►  Prefere
 - 中文正文 13–15fp，标题 18–30fp；行高优先于字重堆叠。
 - 日程、里程碑使用时间轴而非拥挤的迷你月历；7 日日期条保证 44vp 触控区域。
 - 图表、标签、状态均同时使用文字与颜色，不依赖单一颜色传达信息。
-
-## 后续迭代建议
-
-- 将课题进度改为由“里程碑 + 任务”自动汇总，避免手填百分比与任务脱节。
-- 增加月历视图、日程冲突检测、提醒通知、重复任务。
-- 文献接入 DOI / arXiv 元数据解析与 BibTeX 导入。
-- 笔记与课题、文献建立双向关联；增加全局搜索。
-- 增加可选云同步与加密备份；当前已支持本地 JSON 导出/导入。
-- 增加单元测试、UI 测试、无障碍测试与深色模式截图回归。
