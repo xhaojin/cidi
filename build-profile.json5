@@ -1,11 +1,25 @@
 {
   "app": {
-    "signingConfigs": [],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\sunka\\.ohos\\config\\default_cidi_SEwefooNdYrhDTmY2ZNknKg3imI9mq8dAl-GPOVPGPY=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B10ACCE4790B69232441A944D826795AC2D76A44518DB98254384F723B4ACE00176BECE894E5CC6",
+          "profile": "C:\\Users\\sunka\\.ohos\\config\\default_cidi_SEwefooNdYrhDTmY2ZNknKg3imI9mq8dAl-GPOVPGPY=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\sunka\\.ohos\\config\\default_cidi_SEwefooNdYrhDTmY2ZNknKg3imI9mq8dAl-GPOVPGPY=.p12",
+          "storePassword": "0000001BA1063CCEE1B472B7F32B3317EFCDF1521A61DB6560234A77707F1A412AA3CF1046C28C7FC11668"
+        }
+      }
+    ],
     "products": [
       {
         "name": "default",
         "signingConfig": "default",
-        "targetSdkVersion": "26.0.0",
+        "targetSdkVersion": "6.1.0(23)",
         "compatibleSdkVersion": "5.0.0(12)",
         "runtimeOS": "HarmonyOS",
         "buildOption": {
