@@ -2,25 +2,26 @@
  * 文献详情：阅读进度、摘要与重点标记。
  */
 import { AppTheme } from '../common/AppTheme';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
+import { AppRepository } from '../data/AppRepository';
 import { PageHeader, ProgressBar, TagChip } from '../components/CommonComponents';
-import { Literature, LiteratureLanguage } from '../model/Models';
+import { Literature, LiteratureLanguage, RepositoryState } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
-@Component
+@ComponentV2
 export struct LiteratureDetailPage {
-  navStack: NavPathStack = new NavPathStack();
-  @Prop literatureId: string = '';
-  @StorageLink(StoreKeys.LITERATURE) literature: Literature[] = [];
-  @State draftProgress: number = 0;
+  @Param navStack: NavPathStack = new NavPathStack();
+  @Param literatureId: string = '';
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local draftProgress: number = 0;
 
   aboutToAppear(): void {
     this.draftProgress = this.currentLiterature().progress;
   }
 
   private currentLiterature(): Literature {
-    for (let i = 0; i < this.literature.length; i++) {
-      if (this.literature[i].id === this.literatureId) {
-        return this.literature[i];
+    for (let i = 0; i < this.state.literature.length; i++) {
+      if (this.state.literature[i].id === this.literatureId) {
+        return this.state.literature[i];
       }
     }
     return {

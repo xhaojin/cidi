@@ -15,11 +15,11 @@ import { ProfileEditPage } from './ProfileEditPage';
 import { RouteName, RouteParam } from '../model/Models';
 
 @Entry
-@Component
+@ComponentV2
 struct Index {
   private navStack: NavPathStack = new NavPathStack();
   private tabsController: TabsController = new TabsController();
-  @State selectedTab: number = 0;
+  @Local selectedTab: number = 0;
 
   private switchTab(index: number): void {
     this.selectedTab = index;

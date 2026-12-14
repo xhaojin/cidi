@@ -3,7 +3,7 @@
  */
 import { AppTheme } from '../common/AppTheme';
 import { DateUtil } from '../common/DateUtil';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
+import { AppRepository } from '../data/AppRepository';
 import {
   EmptyState,
   FilterPill,
@@ -11,7 +11,8 @@ import {
   SearchField,
   TagChip
 } from '../components/CommonComponents';
-import { ModelLabels, Note, NoteCategory } from '../model/Models';
+import { ModelLabels, Note, NoteCategory, RepositoryState } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
 class NoteFilterOption {
   key: string;
@@ -23,13 +24,13 @@ class NoteFilterOption {
   }
 }
 
-@Component
+@ComponentV2
 export struct NotesView {
-  @StorageLink(StoreKeys.NOTES) notes: Note[] = [];
-  @State keyword: string = '';
-  @State filterKey: string = 'all';
-  @State contentWidth: number = 0;
-  onOpenNote: (id: string) => void = () => {
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local keyword: string = '';
+  @Local filterKey: string = 'all';
+  @Local contentWidth: number = 0;
+  @Param onOpenNote: (id: string) => void = () => {
   };
 
   private isWide(): boolean {
@@ -50,7 +51,7 @@ export struct NotesView {
 
   private filteredNotes(): Note[] {
     const keyword = this.keyword.trim().toLowerCase();
-    const result = this.notes.filter((item: Note) => {
+    const result = this.state.notes.filter((item: Note) => {
       if (this.filterKey !== 'all' && `${item.category}` !== this.filterKey) {
         return false;
       }

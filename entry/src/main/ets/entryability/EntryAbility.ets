@@ -9,7 +9,7 @@ const TAG = 'CidiAbility';
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(DOMAIN, TAG, '%{public}s', 'Ability onCreate');
-    // Seed local data synchronously before the first frame, then restore the snapshot.
+    // 启动初始化程序
     AppRepository.bootstrap(this.context);
   }
 

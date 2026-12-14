@@ -2,7 +2,7 @@
  * 文献库：检索、语言/阅读状态筛选，以及阅读进度管理。
  */
 import { AppTheme } from '../common/AppTheme';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
+import { AppRepository } from '../data/AppRepository';
 import {
   EmptyState,
   FilterPill,
@@ -11,7 +11,8 @@ import {
   SearchField,
   TagChip
 } from '../components/CommonComponents';
-import { Literature, LiteratureLanguage } from '../model/Models';
+import { Literature, LiteratureLanguage, RepositoryState } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
 class LiteratureFilterOption {
   key: string;
@@ -163,13 +164,13 @@ struct AddLiteratureDialog {
   }
 }
 
-@Component
+@ComponentV2
 export struct LiteratureView {
-  @StorageLink(StoreKeys.LITERATURE) literature: Literature[] = [];
-  @State keyword: string = '';
-  @State filterKey: string = 'all';
-  @State contentWidth: number = 0;
-  onOpenLiterature: (id: string) => void = () => {
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local keyword: string = '';
+  @Local filterKey: string = 'all';
+  @Local contentWidth: number = 0;
+  @Param onOpenLiterature: (id: string) => void = () => {
   };
 
   private isWide(): boolean {
@@ -201,7 +202,7 @@ export struct LiteratureView {
 
   private filteredLiterature(): Literature[] {
     const keyword = this.keyword.trim().toLowerCase();
-    return this.literature.filter((item: Literature) => {
+    return this.state.literature.filter((item: Literature) => {
       if (keyword.length > 0) {
         const titleMatch = item.title.toLowerCase().includes(keyword);
         const authorMatch = item.authors.toLowerCase().includes(keyword);

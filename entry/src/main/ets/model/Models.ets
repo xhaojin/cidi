@@ -267,3 +267,23 @@ export class RouteParam {
     this.id = id;
   }
 }
+
+// 定义一个 V2 可观察的仓库状态类
+@ObservedV2
+export class RepositoryState {
+  @Trace topics: Topic[] = [];
+  @Trace tasks: Task[] = [];
+  @Trace literature: Literature[] = [];
+  @Trace notes: Note[] = [];
+  @Trace goals: WeeklyGoal[] = [];
+  @Trace schedules: ScheduleItem[] = [];
+  @Trace milestones: Milestone[] = [];
+  @Trace focus: WeeklyFocus[] = [];
+  @Trace profile: UserProfile = {
+    name: '',
+    school: '',
+    major: '',
+    degree: '',
+    research: ''
+  };
+}
