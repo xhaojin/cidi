@@ -3,43 +3,33 @@
  */
 import { AppTheme } from '../common/AppTheme';
 import { DateUtil } from '../common/DateUtil';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
-import { SeedData } from '../data/SeedData';
+import { AppRepository } from '../data/AppRepository';
 import { FocusDonut } from '../components/FocusDonut';
 import { EmptyState, MetricCard, SectionHeader } from '../components/CommonComponents';
 import {
   FocusCategory,
-  Literature,
   Milestone,
   MilestoneStatus,
   ModelLabels,
+  RepositoryState,
   Task,
-  Topic,
   TopicStatus,
-  UserProfile,
-  WeeklyFocus,
-  WeeklyGoal
 } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
-@Component
+@ComponentV2
 export struct HomeView {
-  @StorageLink(StoreKeys.TASKS) tasks: Task[] = [];
-  @StorageLink(StoreKeys.TOPICS) topics: Topic[] = [];
-  @StorageLink(StoreKeys.LITERATURE) literature: Literature[] = [];
-  @StorageLink(StoreKeys.GOALS) goals: WeeklyGoal[] = [];
-  @StorageLink(StoreKeys.FOCUS) focus: WeeklyFocus[] = [];
-  @StorageLink(StoreKeys.MILESTONES) milestones: Milestone[] = [];
-  @StorageLink(StoreKeys.PROFILE) profile: UserProfile = SeedData.profile();
-  @State composerOpen: boolean = false;
-  @State newTaskTitle: string = '';
-  onOpenPlanning: () => void = () => {
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local composerOpen: boolean = false;
+  @Local newTaskTitle: string = '';
+  @Param onOpenPlanning: () => void = () => {
   };
-  onOpenProfile: () => void = () => {
+  @Param onOpenProfile: () => void = () => {
   };
 
   private todayTasks(): Task[] {
     const today = DateUtil.todayKey();
-    return this.tasks.filter((item: Task) => item.dueDate === today);
+    return this.state.tasks.filter((item: Task) => item.dueDate === today);
   }
 
   private remainingTaskCount(): number {
@@ -55,8 +45,8 @@ export struct HomeView {
 
   private activeTopicCount(): number {
     let count = 0;
-    for (let i = 0; i < this.topics.length; i++) {
-      if (this.topics[i].status === TopicStatus.ACTIVE) {
+    for (let i = 0; i < this.state.topics.length; i++) {
+      if (this.state.topics[i].status === TopicStatus.ACTIVE) {
         count++;
       }
     }
@@ -65,8 +55,8 @@ export struct HomeView {
 
   private completedGoals(): number {
     let count = 0;
-    for (let i = 0; i < this.goals.length; i++) {
-      if (this.goals[i].done) {
+    for (let i = 0; i < this.state.goals.length; i++) {
+      if (this.state.goals[i].done) {
         count++;
       }
     }
@@ -74,10 +64,10 @@ export struct HomeView {
   }
 
   private goalPercent(): number {
-    if (this.goals.length === 0) {
+    if (this.state.goals.length === 0) {
       return 0;
     }
-    return Math.round(this.completedGoals() / this.goals.length * 100);
+    return Math.round(this.completedGoals() / this.state.goals.length * 100);
   }
 
   private focusHours(): string {
@@ -86,8 +76,8 @@ export struct HomeView {
 
   private unreadCount(): number {
     let count = 0;
-    for (let i = 0; i < this.literature.length; i++) {
-      if (this.literature[i].progress < 100) {
+    for (let i = 0; i < this.state.literature.length; i++) {
+      if (this.state.literature[i].progress < 100) {
         count++;
       }
     }
@@ -95,9 +85,9 @@ export struct HomeView {
   }
 
   private nextMilestone(): Milestone | undefined {
-    for (let i = 0; i < this.milestones.length; i++) {
-      if (this.milestones[i].status !== MilestoneStatus.COMPLETED) {
-        return this.milestones[i];
+    for (let i = 0; i < this.state.milestones.length; i++) {
+      if (this.state.milestones[i].status !== MilestoneStatus.COMPLETED) {
+        return this.state.milestones[i];
       }
     }
     return undefined;
@@ -109,14 +99,14 @@ export struct HomeView {
   }
 
   private heroInitial(): string {
-    if (this.profile.name.length === 0) {
+    if (this.state.profile.name.length === 0) {
       return '研';
     }
-    return this.profile.name.charAt(0);
+    return this.state.profile.name.charAt(0);
   }
 
   private displayName(): string {
-    const name = this.profile.name.trim();
+    const name = this.state.profile.name.trim();
     return name.length > 0 ? name : '研究员';
   }
 
@@ -228,7 +218,7 @@ export struct HomeView {
                     .fontSize(11)
                     .fontColor('#DCE6FF')
                   Blank()
-                  Text(`${this.completedGoals()} / ${this.goals.length}`)
+                  Text(`${this.completedGoals()} / ${this.state.goals.length}`)
                     .fontSize(11)
                     .fontWeight(FontWeight.Medium)
                     .fontColor('#FFFFFF')

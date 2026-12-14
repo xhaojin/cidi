@@ -3,29 +3,29 @@
  * 所有字段由用户自行填写，保存到本地并同步首页问候与头像首字。
  */
 import { AppTheme } from '../common/AppTheme';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
-import { SeedData } from '../data/SeedData';
+import { AppRepository } from '../data/AppRepository';
 import { FilterPill, PageHeader } from '../components/CommonComponents';
-import { UserProfile } from '../model/Models';
+import { RepositoryState, UserProfile } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
-@Component
+@ComponentV2
 export struct ProfileEditPage {
-  navStack: NavPathStack = new NavPathStack();
-  @StorageLink(StoreKeys.PROFILE) profile: UserProfile = SeedData.profile();
-  @State name: string = '';
-  @State school: string = '';
-  @State major: string = '';
-  @State degree: string = '';
-  @State research: string = '';
-  @State nameError: boolean = false;
+  @Param navStack: NavPathStack = new NavPathStack();
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local name: string = '';
+  @Local school: string = '';
+  @Local major: string = '';
+  @Local degree: string = '';
+  @Local research: string = '';
+  @Local nameError: boolean = false;
   private degreeOptions: string[] = ['硕士在读', '博士在读', '博士后', '教师/研究员'];
 
   aboutToAppear(): void {
-    this.name = this.profile.name;
-    this.school = this.profile.school;
-    this.major = this.profile.major;
-    this.degree = this.profile.degree;
-    this.research = this.profile.research;
+    this.name = this.state.profile.name;
+    this.school = this.state.profile.school;
+    this.major = this.state.profile.major;
+    this.degree = this.state.profile.degree;
+    this.research = this.state.profile.research;
   }
 
   private initial(): string {

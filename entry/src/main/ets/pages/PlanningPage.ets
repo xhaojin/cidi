@@ -4,16 +4,18 @@
  */
 import { AppTheme } from '../common/AppTheme';
 import { DateUtil } from '../common/DateUtil';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
+import { AppRepository } from '../data/AppRepository';
 import { FilterPill, MilestoneBadge, PageHeader, ProgressBar } from '../components/CommonComponents';
 import {
   FocusCategory,
   Milestone,
   MilestoneStatus,
   ModelLabels,
+  RepositoryState,
   ScheduleItem,
   WeeklyGoal
 } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
 @CustomDialog
 struct AddGoalDialog {
@@ -216,13 +218,11 @@ struct AddScheduleDialog {
   }
 }
 
-@Component
+@ComponentV2
 export struct PlanningPage {
-  navStack: NavPathStack = new NavPathStack();
-  @StorageLink(StoreKeys.GOALS) goals: WeeklyGoal[] = [];
-  @StorageLink(StoreKeys.SCHEDULES) schedules: ScheduleItem[] = [];
-  @StorageLink(StoreKeys.MILESTONES) milestones: Milestone[] = [];
-  @State selectedDate: string = DateUtil.todayKey();
+  @Param navStack: NavPathStack = new NavPathStack();
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local selectedDate: string = DateUtil.todayKey();
   private goalDialog: CustomDialogController = new CustomDialogController({
     builder: AddGoalDialog({
       onCreate: (title: string) => {
@@ -248,8 +248,8 @@ export struct PlanningPage {
 
   private completedGoals(): number {
     let count = 0;
-    for (let i = 0; i < this.goals.length; i++) {
-      if (this.goals[i].done) {
+    for (let i = 0; i < this.state.goals.length; i++) {
+      if (this.state.goals[i].done) {
         count++;
       }
     }
@@ -257,10 +257,10 @@ export struct PlanningPage {
   }
 
   private goalPercent(): number {
-    if (this.goals.length === 0) {
+    if (this.state.goals.length === 0) {
       return 0;
     }
-    return Math.round(this.completedGoals() / this.goals.length * 100);
+    return Math.round(this.completedGoals() / this.state.goals.length * 100);
   }
 
   private weekRange(): string {
@@ -277,7 +277,7 @@ export struct PlanningPage {
   }
 
   private schedulesForSelected(): ScheduleItem[] {
-    const items = this.schedules.filter((item: ScheduleItem) => item.date === this.selectedDate);
+    const items = this.state.schedules.filter((item: ScheduleItem) => item.date === this.selectedDate);
     items.sort((a: ScheduleItem, b: ScheduleItem) =>
       DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime));
     return items;
@@ -601,7 +601,7 @@ export struct PlanningPage {
                   .fontWeight(FontWeight.Bold)
                   .fontColor($r('app.color.text_primary'))
                   .layoutWeight(1)
-                Text(`${this.completedGoals()}/${this.goals.length}`)
+                Text(`${this.completedGoals()}/${this.state.goals.length}`)
                   .fontSize(11)
                   .fontWeight(FontWeight.Medium)
                   .fontColor($r('app.color.primary'))
@@ -620,10 +620,10 @@ export struct PlanningPage {
               })
 
               Column() {
-                ForEach(this.goals, (item: WeeklyGoal, index: number) => {
-                  this.GoalRow(item, index === this.goals.length - 1)
+                ForEach(this.state.goals, (item: WeeklyGoal, index: number) => {
+                  this.GoalRow(item, index === this.state.goals.length - 1)
                 }, (item: WeeklyGoal) => `${item.id}_${item.done}`)
-                if (this.goals.length === 0) {
+                if (this.state.goals.length === 0) {
                   Text('还没有本周目标，先添加一个。')
                     .fontSize(12)
                     .fontColor($r('app.color.text_tertiary'))
@@ -715,8 +715,8 @@ export struct PlanningPage {
             .padding({ top: 2 })
 
             Column() {
-              ForEach(this.milestones, (item: Milestone, index: number) => {
-                this.MilestoneRow(item, index === this.milestones.length - 1)
+              ForEach(this.state.milestones, (item: Milestone, index: number) => {
+                this.MilestoneRow(item, index === this.state.milestones.length - 1)
               }, (item: Milestone) => item.id)
             }
             .width('100%')

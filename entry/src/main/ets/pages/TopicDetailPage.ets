@@ -2,31 +2,30 @@
  * 课题详情：查看研究目标、推进任务与更新进度。
  */
 import { AppTheme } from '../common/AppTheme';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
+import { AppRepository } from '../data/AppRepository';
 import { PageHeader, ProgressBar, StatusBadge } from '../components/CommonComponents';
 import {
-  ModelLabels,
-  Task,
+  ModelLabels, RepositoryState, Task,
   Topic,
   TopicStatus
 } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
-@Component
+@ComponentV2
 export struct TopicDetailPage {
-  navStack: NavPathStack = new NavPathStack();
-  @Prop topicId: string = '';
-  @StorageLink(StoreKeys.TOPICS) topics: Topic[] = [];
-  @StorageLink(StoreKeys.TASKS) tasks: Task[] = [];
-  @State draftProgress: number = 0;
+  @Param navStack: NavPathStack = new NavPathStack();
+  @Param topicId: string = '';
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local draftProgress: number = 0;
 
   aboutToAppear(): void {
     this.draftProgress = this.currentTopic().progress;
   }
 
   private currentTopic(): Topic {
-    for (let i = 0; i < this.topics.length; i++) {
-      if (this.topics[i].id === this.topicId) {
-        return this.topics[i];
+    for (let i = 0; i < this.state.topics.length; i++) {
+      if (this.state.topics[i].id === this.topicId) {
+        return this.state.topics[i];
       }
     }
     return {
@@ -43,7 +42,7 @@ export struct TopicDetailPage {
   }
 
   private relatedTasks(): Task[] {
-    return this.tasks.filter((item: Task) => item.topicId === this.topicId);
+    return this.state.tasks.filter((item: Task) => item.topicId === this.topicId);
   }
 
   private saveProgress(): void {

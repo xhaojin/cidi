@@ -2,9 +2,10 @@
  * 课题页：按状态筛选长期研究项目，并支持新建课题。
  */
 import { AppTheme } from '../common/AppTheme';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
+import { AppRepository } from '../data/AppRepository';
 import { EmptyState, FilterPill, PageHeader, ProgressBar, StatusBadge } from '../components/CommonComponents';
-import { Topic, TopicStatus } from '../model/Models';
+import { RepositoryState, Topic, TopicStatus } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
 class TopicFilterOption {
   key: string;
@@ -99,12 +100,12 @@ struct CreateTopicDialog {
   }
 }
 
-@Component
+@ComponentV2
 export struct TopicsView {
-  @StorageLink(StoreKeys.TOPICS) topics: Topic[] = [];
-  @State filterKey: string = 'all';
-  @State contentWidth: number = 0;
-  onOpenTopic: (id: string) => void = () => {
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local filterKey: string = 'all';
+  @Local contentWidth: number = 0;
+  @Param onOpenTopic: (id: string) => void = () => {
   };
 
   private isWide(): boolean {
@@ -134,7 +135,7 @@ export struct TopicsView {
 
   private filteredTopics(): Topic[] {
     if (this.filterKey === 'all') {
-      return this.topics;
+      return this.state.topics;
     }
     let status = TopicStatus.ACTIVE;
     if (this.filterKey === 'completed') {
@@ -142,7 +143,7 @@ export struct TopicsView {
     } else if (this.filterKey === 'paused') {
       status = TopicStatus.PAUSED;
     }
-    return this.topics.filter((item: Topic) => item.status === status);
+    return this.state.topics.filter((item: Topic) => item.status === status);
   }
 
   private averageProgress(): number {

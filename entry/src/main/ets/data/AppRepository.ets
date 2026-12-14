@@ -1,6 +1,6 @@
 /**
  * 本地优先的数据仓库。
- * UI 通过 AppStorage 订阅数组，所有写操作统一经过这里并持久化到 Preferences。
+ * UI 通过 AppStorageV2 订阅数组，所有写操作统一经过这里并持久化到 Preferences。
  * 后续接入云同步时，只需替换 Repository 实现，页面无需改动。
  */
 import { common } from '@kit.AbilityKit';
@@ -17,6 +17,7 @@ import {
   Note,
   NoteCategory,
   PersistedState,
+  RepositoryState,
   ScheduleItem,
   Task,
   Topic,
@@ -25,53 +26,41 @@ import {
   WeeklyFocus,
   WeeklyGoal
 } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
 const DOMAIN: number = 0x0001;
 const TAG: string = 'CidiRepository';
 const STORE_NAME: string = 'cidi_preferences';
 const SNAPSHOT_KEY: string = 'snapshot_v1';
 
-export class StoreKeys {
-  static readonly TOPICS: string = 'cidi_topics';
-  static readonly TASKS: string = 'cidi_tasks';
-  static readonly LITERATURE: string = 'cidi_literature';
-  static readonly NOTES: string = 'cidi_notes';
-  static readonly GOALS: string = 'cidi_goals';
-  static readonly SCHEDULES: string = 'cidi_schedules';
-  static readonly MILESTONES: string = 'cidi_milestones';
-  static readonly FOCUS: string = 'cidi_focus';
-  static readonly PROFILE: string = 'cidi_profile';
-  static readonly READY: string = 'cidi_ready';
-}
-
 export class AppRepository {
   private static context: common.UIAbilityContext | null = null;
+  // 在 Repository 内部维护一个唯一的连接实例
+  private static state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
 
+  //初始化程序
   static bootstrap(context: common.UIAbilityContext): void {
+    //获取应用上下文
     AppRepository.context = context;
-    AppRepository.seedIfEmpty();
+    //首次启动加载演示数据
+    AppRepository.applySeed();
+    //读取历史数据
     AppRepository.restore();
   }
 
-  private static seedIfEmpty(): void {
-    if (AppStorage.get<Topic[]>(StoreKeys.TOPICS) === undefined) {
-      AppRepository.applySeed();
-    }
-    AppStorage.setOrCreate<boolean>(StoreKeys.READY, true);
-  }
-
   private static applySeed(): void {
-    AppRepository.write<Topic[]>(StoreKeys.TOPICS, SeedData.topics());
-    AppRepository.write<Task[]>(StoreKeys.TASKS, SeedData.tasks());
-    AppRepository.write<Literature[]>(StoreKeys.LITERATURE, SeedData.literature());
-    AppRepository.write<Note[]>(StoreKeys.NOTES, SeedData.notes());
-    AppRepository.write<WeeklyGoal[]>(StoreKeys.GOALS, SeedData.goals());
-    AppRepository.write<ScheduleItem[]>(StoreKeys.SCHEDULES, SeedData.schedules());
-    AppStorage.setOrCreate<Milestone[]>(StoreKeys.MILESTONES, SeedData.milestones());
-    AppRepository.write<WeeklyFocus[]>(StoreKeys.FOCUS, SeedData.focus());
-    AppStorage.setOrCreate<UserProfile>(StoreKeys.PROFILE, SeedData.profile());
+    AppRepository.state.topics = SeedData.topics();
+    AppRepository.state.tasks = SeedData.tasks();
+    AppRepository.state.literature = SeedData.literature();
+    AppRepository.state.notes = SeedData.notes();
+    AppRepository.state.goals = SeedData.goals();
+    AppRepository.state.schedules = SeedData.schedules();
+    AppRepository.state.milestones = SeedData.milestones();
+    AppRepository.state.focus = SeedData.focus();
+    AppRepository.state.profile = SeedData.profile();
   }
 
+  //将数据从preferences中读到内存里交给AppStorageV2管理
   private static async restore(): Promise<void> {
     if (AppRepository.context === null) {
       return;
@@ -91,35 +80,18 @@ export class AppRepository {
   }
 
   private static applySnapshot(state: PersistedState): void {
-    if (state.topics !== undefined) {
-      AppRepository.write<Topic[]>(StoreKeys.TOPICS, state.topics);
-    }
-    if (state.tasks !== undefined) {
-      AppRepository.write<Task[]>(StoreKeys.TASKS, state.tasks);
-    }
-    if (state.literature !== undefined) {
-      AppRepository.write<Literature[]>(StoreKeys.LITERATURE, state.literature);
-    }
-    if (state.notes !== undefined) {
-      AppRepository.write<Note[]>(StoreKeys.NOTES, state.notes);
-    }
-    if (state.goals !== undefined) {
-      AppRepository.write<WeeklyGoal[]>(StoreKeys.GOALS, state.goals);
-    }
-    if (state.schedules !== undefined) {
-      AppRepository.write<ScheduleItem[]>(StoreKeys.SCHEDULES, state.schedules);
-    }
-    if (state.milestones !== undefined) {
-      AppStorage.setOrCreate<Milestone[]>(StoreKeys.MILESTONES, state.milestones);
-    }
-    if (state.focus !== undefined) {
-      AppRepository.write<WeeklyFocus[]>(StoreKeys.FOCUS, state.focus);
-    }
-    if (state.profile !== undefined) {
-      AppStorage.setOrCreate<UserProfile>(StoreKeys.PROFILE, state.profile);
-    }
+    AppRepository.state.topics = state.topics;
+    AppRepository.state.tasks = state.tasks;
+    AppRepository.state.literature = state.literature;
+    AppRepository.state.notes = state.notes;
+    AppRepository.state.goals = state.goals;
+    AppRepository.state.schedules = state.schedules;
+    AppRepository.state.milestones = state.milestones;
+    AppRepository.state.focus = state.focus;
+    AppRepository.state.profile = state.profile;
   }
 
+  //数据快照，通过AppRepository提供的get方法快速获取
   private static snapshot(): PersistedState {
     return {
       version: 1,
@@ -136,6 +108,7 @@ export class AppRepository {
     };
   }
 
+  //数据持久化，使用的是preferences
   private static persist(): void {
     if (AppRepository.context === null) {
       return;
@@ -148,7 +121,7 @@ export class AppRepository {
         await store.put(SNAPSHOT_KEY, JSON.stringify(state));
         await store.flush();
       } catch (error) {
-        // TODO: Implement error handling.
+        console.error(TAG, error)
       }
     };
     save().catch((error: Error) => {
@@ -156,60 +129,58 @@ export class AppRepository {
     });
   }
 
-  private static write<T>(key: string, value: T): void {
-    AppStorage.setOrCreate<T>(key, value);
-  }
-
   static topics(): Topic[] {
-    return AppStorage.get<Topic[]>(StoreKeys.TOPICS) ?? [];
+    return AppRepository.state.topics;
   }
 
   static tasks(): Task[] {
-    return AppStorage.get<Task[]>(StoreKeys.TASKS) ?? [];
+    return AppRepository.state.tasks;
   }
 
   static literature(): Literature[] {
-    return AppStorage.get<Literature[]>(StoreKeys.LITERATURE) ?? [];
+    return AppRepository.state.literature;
   }
 
   static notes(): Note[] {
-    return AppStorage.get<Note[]>(StoreKeys.NOTES) ?? [];
+    return AppRepository.state.notes;
   }
 
   static goals(): WeeklyGoal[] {
-    return AppStorage.get<WeeklyGoal[]>(StoreKeys.GOALS) ?? [];
+    return AppRepository.state.goals;
   }
 
   static schedules(): ScheduleItem[] {
-    return AppStorage.get<ScheduleItem[]>(StoreKeys.SCHEDULES) ?? [];
+    return AppRepository.state.schedules;
   }
 
   static milestones(): Milestone[] {
-    return AppStorage.get<Milestone[]>(StoreKeys.MILESTONES) ?? [];
+    return AppRepository.state.milestones;
   }
 
   static focus(): WeeklyFocus[] {
-    return AppStorage.get<WeeklyFocus[]>(StoreKeys.FOCUS) ?? [];
+    return AppRepository.state.focus;
   }
 
   static profile(): UserProfile {
-    return AppStorage.get<UserProfile>(StoreKeys.PROFILE) ?? SeedData.profile();
+    return AppRepository.state.profile;
   }
 
+  //更新个人信息
   static updateProfile(profile: UserProfile): void {
-    AppRepository.write<UserProfile>(StoreKeys.PROFILE, profile);
+    AppRepository.state.profile = profile;
     AppRepository.persist();
   }
 
+  //清空当前用户所有数据
   static clearAllData(): void {
-    AppRepository.write<Topic[]>(StoreKeys.TOPICS, []);
-    AppRepository.write<Task[]>(StoreKeys.TASKS, []);
-    AppRepository.write<Literature[]>(StoreKeys.LITERATURE, []);
-    AppRepository.write<Note[]>(StoreKeys.NOTES, []);
-    AppRepository.write<WeeklyGoal[]>(StoreKeys.GOALS, []);
-    AppRepository.write<ScheduleItem[]>(StoreKeys.SCHEDULES, []);
-    AppRepository.write<Milestone[]>(StoreKeys.MILESTONES, []);
-    AppRepository.write<WeeklyFocus[]>(StoreKeys.FOCUS, []);
+    AppRepository.state.topics = []
+    AppRepository.state.tasks = []
+    AppRepository.state.literature = []
+    AppRepository.state.notes = []
+    AppRepository.state.goals = []
+    AppRepository.state.schedules = []
+    AppRepository.state.milestones = []
+    AppRepository.state.focus = []
     const emptyProfile: UserProfile = {
       name: '',
       school: '',
@@ -217,7 +188,7 @@ export class AppRepository {
       degree: '',
       research: ''
     };
-    AppRepository.write<UserProfile>(StoreKeys.PROFILE, emptyProfile);
+    AppRepository.state.profile = emptyProfile
     AppRepository.persist();
   }
 
@@ -301,7 +272,7 @@ export class AppRepository {
         next.push(item);
       }
     }
-    AppRepository.write<Task[]>(StoreKeys.TASKS, next);
+    AppRepository.state.tasks = next;
     AppRepository.persist();
   }
 
@@ -317,7 +288,7 @@ export class AppRepository {
     };
     const next = AppRepository.tasks().slice();
     next.unshift(task);
-    AppRepository.write<Task[]>(StoreKeys.TASKS, next);
+    AppRepository.state.tasks = next;
     AppRepository.persist();
   }
 
@@ -335,7 +306,7 @@ export class AppRepository {
     };
     const next = AppRepository.topics().slice();
     next.unshift(topic);
-    AppRepository.write<Topic[]>(StoreKeys.TOPICS, next);
+    AppRepository.state.topics = next;
     AppRepository.persist();
   }
 
@@ -361,7 +332,7 @@ export class AppRepository {
         next.push(item);
       }
     }
-    AppRepository.write<Topic[]>(StoreKeys.TOPICS, next);
+    AppRepository.state.topics = next;
     AppRepository.persist();
   }
 
@@ -380,7 +351,7 @@ export class AppRepository {
     };
     const next = AppRepository.literature().slice();
     next.unshift(item);
-    AppRepository.write<Literature[]>(StoreKeys.LITERATURE, next);
+    AppRepository.state.literature = next;
     AppRepository.persist();
   }
 
@@ -406,7 +377,7 @@ export class AppRepository {
         next.push(item);
       }
     }
-    AppRepository.write<Literature[]>(StoreKeys.LITERATURE, next);
+    AppRepository.state.literature = next;
     AppRepository.persist();
   }
 
@@ -432,7 +403,7 @@ export class AppRepository {
         next.push(item);
       }
     }
-    AppRepository.write<Literature[]>(StoreKeys.LITERATURE, next);
+    AppRepository.state.literature = next;
     AppRepository.persist();
   }
 
@@ -475,7 +446,7 @@ export class AppRepository {
         next.push(current[i]);
       }
     }
-    AppRepository.write<Note[]>(StoreKeys.NOTES, next);
+    AppRepository.state.notes = next;
     AppRepository.persist();
     return noteId;
   }
@@ -499,13 +470,13 @@ export class AppRepository {
         next.push(item);
       }
     }
-    AppRepository.write<Note[]>(StoreKeys.NOTES, next);
+    AppRepository.state.notes = next;
     AppRepository.persist();
   }
 
   static deleteNote(id: string): void {
     const next = AppRepository.notes().filter((item: Note) => item.id !== id);
-    AppRepository.write<Note[]>(StoreKeys.NOTES, next);
+    AppRepository.state.notes = next;
     AppRepository.persist();
   }
 
@@ -518,7 +489,7 @@ export class AppRepository {
     };
     const next = AppRepository.goals().slice();
     next.push(goal);
-    AppRepository.write<WeeklyGoal[]>(StoreKeys.GOALS, next);
+    AppRepository.state.goals = next;
     AppRepository.persist();
   }
 
@@ -528,12 +499,17 @@ export class AppRepository {
     for (let i = 0; i < current.length; i++) {
       const item = current[i];
       if (item.id === id) {
-        next.push({ id: item.id, title: item.title, done: !item.done, weekKey: item.weekKey });
+        next.push({
+          id: item.id,
+          title: item.title,
+          done: !item.done,
+          weekKey: item.weekKey
+        });
       } else {
         next.push(item);
       }
     }
-    AppRepository.write<WeeklyGoal[]>(StoreKeys.GOALS, next);
+    AppRepository.state.goals = next;
     AppRepository.persist();
   }
 
@@ -550,7 +526,7 @@ export class AppRepository {
     };
     const next = AppRepository.schedules().slice();
     next.push(item);
-    AppRepository.write<ScheduleItem[]>(StoreKeys.SCHEDULES, next);
+    AppRepository.state.schedules = next;
     AppRepository.persist();
   }
 
@@ -573,7 +549,7 @@ export class AppRepository {
         next.push(item);
       }
     }
-    AppRepository.write<ScheduleItem[]>(StoreKeys.SCHEDULES, next);
+    AppRepository.state.schedules = next;
     AppRepository.persist();
   }
 

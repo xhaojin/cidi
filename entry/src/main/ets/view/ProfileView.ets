@@ -6,26 +6,23 @@ import { fileIo, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { AppTheme } from '../common/AppTheme';
 import { DateUtil } from '../common/DateUtil';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
-import { SeedData } from '../data/SeedData';
+import { AppRepository } from '../data/AppRepository';
 import { PageHeader, SettingsRow } from '../components/CommonComponents';
-import { Literature, Note, Topic, TopicStatus, UserProfile } from '../model/Models';
+import { RepositoryState, TopicStatus } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
-@Component
+@ComponentV2
 export struct ProfileView {
-  @StorageLink(StoreKeys.NOTES) notes: Note[] = [];
-  @StorageLink(StoreKeys.TOPICS) topics: Topic[] = [];
-  @StorageLink(StoreKeys.LITERATURE) literature: Literature[] = [];
-  @StorageLink(StoreKeys.PROFILE) profile: UserProfile = SeedData.profile();
-  onOpenPlanning: () => void = () => {
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Param onOpenPlanning: () => void = () => {
   };
-  onOpenProfileEdit: () => void = () => {
+  @Param onOpenProfileEdit: () => void = () => {
   };
 
   private activeTopics(): number {
     let count = 0;
-    for (let i = 0; i < this.topics.length; i++) {
-      if (this.topics[i].status === TopicStatus.ACTIVE) {
+    for (let i = 0; i < this.state.topics.length; i++) {
+      if (this.state.topics[i].status === TopicStatus.ACTIVE) {
         count++;
       }
     }
@@ -34,8 +31,8 @@ export struct ProfileView {
 
   private readLiterature(): number {
     let count = 0;
-    for (let i = 0; i < this.literature.length; i++) {
-      if (this.literature[i].progress >= 100) {
+    for (let i = 0; i < this.state.literature.length; i++) {
+      if (this.state.literature[i].progress >= 100) {
         count++;
       }
     }
@@ -43,25 +40,25 @@ export struct ProfileView {
   }
 
   private initial(): string {
-    return this.profile.name.length > 0 ? this.profile.name.charAt(0) : '研';
+    return this.state.profile.name.length > 0 ? this.state.profile.name.charAt(0) : '研';
   }
 
   private displayName(): string {
-    return this.profile.name.trim().length > 0 ? this.profile.name : '未填写姓名';
+    return this.state.profile.name.trim().length > 0 ? this.state.profile.name : '未填写姓名';
   }
 
   private displayDegree(): string {
-    return this.profile.degree.trim().length > 0 ? this.profile.degree : '待完善';
+    return this.state.profile.degree.trim().length > 0 ? this.state.profile.degree : '待完善';
   }
 
   private displaySchoolMajor(): string {
-    const school = this.profile.school.trim().length > 0 ? this.profile.school : '未填写学校';
-    const major = this.profile.major.trim().length > 0 ? this.profile.major : '未填写专业';
+    const school = this.state.profile.school.trim().length > 0 ? this.state.profile.school : '未填写学校';
+    const major = this.state.profile.major.trim().length > 0 ? this.state.profile.major : '未填写专业';
     return `${school} · ${major}`;
   }
 
   private displayResearch(): string {
-    return this.profile.research.trim().length > 0 ? this.profile.research : '研究方向未填写';
+    return this.state.profile.research.trim().length > 0 ? this.state.profile.research : '研究方向未填写';
   }
 
   private async exportBackup(): Promise<void> {
@@ -236,7 +233,7 @@ export struct ProfileView {
                 .color($r('app.color.divider'))
 
               Column({ space: 3 }) {
-                Text(`${this.notes.length}`)
+                Text(`${this.state.notes.length}`)
                   .fontSize(19)
                   .fontWeight(FontWeight.Bold)
                   .fontColor($r('app.color.text_primary'))

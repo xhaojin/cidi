@@ -3,27 +3,28 @@
  */
 import { AppTheme } from '../common/AppTheme';
 import { DateUtil } from '../common/DateUtil';
-import { AppRepository, StoreKeys } from '../data/AppRepository';
+import { AppRepository } from '../data/AppRepository';
 import { FilterPill, PageHeader, TagChip } from '../components/CommonComponents';
-import { Note, NoteCategory } from '../model/Models';
+import { Note, NoteCategory, RepositoryState } from '../model/Models';
+import { AppStorageV2 } from '@kit.ArkUI';
 
-@Component
+@ComponentV2
 export struct NoteEditorPage {
-  navStack: NavPathStack = new NavPathStack();
-  @Prop noteId: string = '';
-  @StorageLink(StoreKeys.NOTES) notes: Note[] = [];
-  @State title: string = '';
-  @State content: string = '';
-  @State tagsText: string = '';
-  @State category: NoteCategory = NoteCategory.IDEA;
+  @Param navStack: NavPathStack = new NavPathStack();
+  @Param noteId: string = '';
+  @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
+  @Local title: string = '';
+  @Local content: string = '';
+  @Local tagsText: string = '';
+  @Local category: NoteCategory = NoteCategory.IDEA;
 
   aboutToAppear(): void {
     if (this.noteId.length === 0) {
       return;
     }
-    for (let i = 0; i < this.notes.length; i++) {
-      if (this.notes[i].id === this.noteId) {
-        const item = this.notes[i];
+    for (let i = 0; i < this.state.notes.length; i++) {
+      if (this.state.notes[i].id === this.noteId) {
+        const item = this.state.notes[i];
         this.title = item.title;
         this.content = item.content;
         this.tagsText = item.tags.join('，');
@@ -50,9 +51,9 @@ export struct NoteEditorPage {
     if (this.noteId.length === 0) {
       return '先记下来，再慢慢整理';
     }
-    for (let i = 0; i < this.notes.length; i++) {
-      if (this.notes[i].id === this.noteId) {
-        return `最后更新 ${DateUtil.relative(this.notes[i].updatedAt)}`;
+    for (let i = 0; i < this.state.notes.length; i++) {
+      if (this.state.notes[i].id === this.noteId) {
+        return `最后更新 ${DateUtil.relative(this.state.notes[i].updatedAt)}`;
       }
     }
     return '最后更新于刚才';
