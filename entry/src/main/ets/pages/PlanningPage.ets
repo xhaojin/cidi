@@ -218,9 +218,113 @@ struct AddScheduleDialog {
   }
 }
 
+@CustomDialog
+struct AddMilestoneDialog {
+  controller?: CustomDialogController;
+  onCreate: (title: string, date: string, status: MilestoneStatus) => void = () => {
+  };
+  @State title: string = '';
+  @State date: string = DateUtil.todayKey();
+  @State status: MilestoneStatus = MilestoneStatus.NOT_STARTED;
+
+  private validDate(): boolean {
+    const parts = this.date.split('-');
+    if (parts.length !== 3) {
+      return false;
+    }
+    const year = Number(parts[0]);
+    const month = Number(parts[1]);
+    const day = Number(parts[2]);
+    return year >= 2000 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31;
+  }
+
+  build() {
+    Column({ space: 15 }) {
+      Row() {
+        Text('添加阶段里程碑')
+          .fontSize(19)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .layoutWeight(1)
+        Text('×')
+          .fontSize(24)
+          .fontColor($r('app.color.text_tertiary'))
+          .onClick(() => {
+            this.controller?.close();
+          })
+      }
+      .width('100%')
+
+      TextInput({ text: this.title, placeholder: '例如：开题答辩、实验完成、论文初稿' })
+        .height(46)
+        .fontSize(14)
+        .fontColor($r('app.color.text_primary'))
+        .placeholderColor($r('app.color.text_tertiary'))
+        .backgroundColor($r('app.color.input_bg'))
+        .borderRadius(12)
+        .onChange((value: string) => {
+          this.title = value;
+        })
+
+      TextInput({ text: this.date, placeholder: '日期，例如 2026-12-31' })
+        .height(46)
+        .fontSize(14)
+        .fontColor($r('app.color.text_primary'))
+        .placeholderColor($r('app.color.text_tertiary'))
+        .backgroundColor($r('app.color.input_bg'))
+        .borderRadius(12)
+        .onChange((value: string) => {
+          this.date = value;
+        })
+
+      Row({ space: 6 }) {
+        FilterPill({
+          label: '未开始',
+          selected: this.status === MilestoneStatus.NOT_STARTED,
+          onSelect: () => {
+            this.status = MilestoneStatus.NOT_STARTED;
+          }
+        })
+        FilterPill({
+          label: '进行中',
+          selected: this.status === MilestoneStatus.IN_PROGRESS,
+          onSelect: () => {
+            this.status = MilestoneStatus.IN_PROGRESS;
+          }
+        })
+        FilterPill({
+          label: '已完成',
+          selected: this.status === MilestoneStatus.COMPLETED,
+          onSelect: () => {
+            this.status = MilestoneStatus.COMPLETED;
+          }
+        })
+      }
+      .width('100%')
+
+      Button('添加里程碑')
+        .width('100%')
+        .height(46)
+        .fontSize(14)
+        .fontColor($r('app.color.text_on_primary'))
+        .backgroundColor($r('app.color.primary'))
+        .borderRadius(13)
+        .enabled(this.title.trim().length > 0 && this.validDate())
+        .opacity(this.title.trim().length > 0 && this.validDate() ? 1 : 0.5)
+        .onClick(() => {
+          this.onCreate(this.title.trim(), this.date, this.status);
+          this.controller?.close();
+        })
+    }
+    .width(340)
+    .padding(22)
+    .backgroundColor($r('app.color.bg_elevated'))
+    .borderRadius(24)
+  }
+}
+
 @ComponentV2
-export struct PlanningPage {
-  @Param navStack: NavPathStack = new NavPathStack();
+export struct PlanningPage {  @Param navStack: NavPathStack = new NavPathStack();
   @Local state: RepositoryState = AppStorageV2.connect(RepositoryState, () => new RepositoryState())!;
   @Local selectedDate: string = DateUtil.todayKey();
   private goalDialog: CustomDialogController = new CustomDialogController({
@@ -245,6 +349,74 @@ export struct PlanningPage {
     alignment: DialogAlignment.Bottom,
     offset: { dx: 0, dy: -18 }
   });
+  private milestoneDialog: CustomDialogController = new CustomDialogController({
+    builder: AddMilestoneDialog({
+      onCreate: (title: string, date: string, status: MilestoneStatus) => {
+        AppRepository.addMilestone(title, date, status);
+      }
+    }),
+    autoCancel: true,
+    customStyle: true,
+    alignment: DialogAlignment.Bottom,
+    offset: { dx: 0, dy: -18 }
+  });
+
+  private confirmDeleteSchedule(item: ScheduleItem): void {
+    this.getUIContext().showAlertDialog({
+      title: '删除日程？',
+      message: `确定删除“${item.title}”吗？删除后无法恢复。`,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: AppTheme.DANGER,
+        action: () => {
+          AppRepository.deleteSchedule(item.id);
+        }
+      }
+    });
+  }
+
+  private confirmDeleteGoal(item: WeeklyGoal): void {
+    this.getUIContext().showAlertDialog({
+      title: '删除周目标？',
+      message: `确定删除“${item.title}”吗？删除后无法恢复。`,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: AppTheme.DANGER,
+        action: () => {
+          AppRepository.deleteGoal(item.id);
+        }
+      }
+    });
+  }
+
+  private confirmDeleteMilestone(item: Milestone): void {
+    this.getUIContext().showAlertDialog({
+      title: '删除里程碑？',
+      message: `确定删除“${item.title}”吗？删除后无法恢复。`,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: AppTheme.DANGER,
+        action: () => {
+          AppRepository.deleteMilestone(item.id);
+        }
+      }
+    });
+  }
 
   private completedGoals(): number {
     let count = 0;
@@ -404,6 +576,9 @@ export struct PlanningPage {
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
+        .onClick(() => {
+          AppRepository.toggleSchedule(item.id);
+        })
 
         Image($r('app.media.ic_check'))
           .width(14)
@@ -411,6 +586,18 @@ export struct PlanningPage {
           .fillColor(item.done ? AppTheme.SUCCESS : $r('app.color.text_tertiary'))
           .opacity(item.done ? 1 : 0.35)
           .padding(5)
+          .onClick(() => {
+            AppRepository.toggleSchedule(item.id);
+          })
+
+        Image($r('app.media.ic_trash'))
+          .width(24)
+          .height(24)
+          .fillColor($r('app.color.text_tertiary'))
+          .padding(5)
+          .onClick(() => {
+            this.confirmDeleteSchedule(item);
+          })
       }
       .layoutWeight(1)
       .padding({ left: 12, right: 12, top: 10, bottom: 10 })
@@ -418,9 +605,6 @@ export struct PlanningPage {
       .borderRadius(13)
       .border({ width: 1, color: $r('app.color.border') })
       .margin({ bottom: isLast ? 0 : 10 })
-      .onClick(() => {
-        AppRepository.toggleSchedule(item.id);
-      })
     }
     .width('100%')
     .alignItems(VerticalAlign.Top)
@@ -449,6 +633,9 @@ export struct PlanningPage {
         }
         .width(20)
         .height(20)
+        .onClick(() => {
+          AppRepository.toggleGoal(item.id);
+        })
 
         Text(item.title)
           .fontSize(13)
@@ -458,12 +645,21 @@ export struct PlanningPage {
             color: $r('app.color.text_tertiary')
           })
           .layoutWeight(1)
+          .onClick(() => {
+            AppRepository.toggleGoal(item.id);
+          })
+
+        Image($r('app.media.ic_trash'))
+          .width(24)
+          .height(24)
+          .fillColor($r('app.color.text_tertiary'))
+          .padding(5)
+          .onClick(() => {
+            this.confirmDeleteGoal(item);
+          })
       }
       .width('100%')
       .padding({ top: 10, bottom: 10 })
-      .onClick(() => {
-        AppRepository.toggleGoal(item.id);
-      })
 
       if (!isLast) {
         Divider()
@@ -524,7 +720,20 @@ export struct PlanningPage {
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.text_primary'))
             .layoutWeight(1)
-          MilestoneBadge({ status: item.status })
+          Row() {
+            MilestoneBadge({ status: item.status })
+          }
+          .onClick(() => {
+            AppRepository.cycleMilestoneStatus(item.id);
+          })
+          Image($r('app.media.ic_trash'))
+            .width(24)
+            .height(24)
+            .fillColor($r('app.color.text_tertiary'))
+            .padding(5)
+            .onClick(() => {
+              this.confirmDeleteMilestone(item);
+            })
         }
         .width('100%')
         Text(item.date)
@@ -707,9 +916,16 @@ export struct PlanningPage {
                 .fontWeight(FontWeight.Bold)
                 .fontColor($r('app.color.text_primary'))
                 .layoutWeight(1)
-              Text('按时间推进')
+              Text('按时间推进 · 点状态切换')
                 .fontSize(10)
                 .fontColor($r('app.color.text_tertiary'))
+              Text('＋ 添加')
+                .fontSize(11)
+                .fontColor($r('app.color.primary'))
+                .margin({ left: 12 })
+                .onClick(() => {
+                  this.milestoneDialog.open();
+                })
             }
             .width('100%')
             .padding({ top: 2 })
@@ -717,7 +933,7 @@ export struct PlanningPage {
             Column() {
               ForEach(this.state.milestones, (item: Milestone, index: number) => {
                 this.MilestoneRow(item, index === this.state.milestones.length - 1)
-              }, (item: Milestone) => item.id)
+              }, (item: Milestone) => `${item.id}_${item.status}`)
             }
             .width('100%')
             .padding({ left: 16, right: 16, top: 14, bottom: 2 })

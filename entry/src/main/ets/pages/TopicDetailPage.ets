@@ -57,6 +57,25 @@ export struct TopicDetailPage {
     this.getUIContext().getPromptAction().showToast({ message: '已标记为完成' });
   }
 
+  private confirmDeleteTask(task: Task): void {
+    this.getUIContext().showAlertDialog({
+      title: '删除任务？',
+      message: `确定删除“${task.title}”吗？删除后无法恢复。`,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: AppTheme.DANGER,
+        action: () => {
+          AppRepository.deleteTask(task.id);
+        }
+      }
+    });
+  }
+
   build() {
     NavDestination() {
       Scroll() {
@@ -290,6 +309,9 @@ export struct TopicDetailPage {
                     }
                     .width(20)
                     .height(20)
+                    .onClick(() => {
+                      AppRepository.toggleTask(task.id);
+                    })
 
                     Column({ space: 3 }) {
                       Text(task.title)
@@ -305,12 +327,21 @@ export struct TopicDetailPage {
                     }
                     .alignItems(HorizontalAlign.Start)
                     .layoutWeight(1)
+                    .onClick(() => {
+                      AppRepository.toggleTask(task.id);
+                    })
+
+                    Image($r('app.media.ic_trash'))
+                      .width(24)
+                      .height(24)
+                      .fillColor($r('app.color.text_tertiary'))
+                      .padding(5)
+                      .onClick(() => {
+                        this.confirmDeleteTask(task);
+                      })
                   }
                   .width('100%')
                   .padding({ left: 14, right: 14, top: 11, bottom: 11 })
-                  .onClick(() => {
-                    AppRepository.toggleTask(task.id);
-                  })
 
                   if (index < this.relatedTasks().length - 1) {
                     Divider().color($r('app.color.divider')).strokeWidth(0.5).margin({ left: 44 })

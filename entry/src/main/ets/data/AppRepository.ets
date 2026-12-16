@@ -14,6 +14,7 @@ import {
   Literature,
   LiteratureLanguage,
   Milestone,
+  MilestoneStatus,
   Note,
   NoteCategory,
   PersistedState,
@@ -158,7 +159,42 @@ export class AppRepository {
   }
 
   static focus(): WeeklyFocus[] {
-    return AppRepository.state.focus;
+    const totals: number[] = [0, 0, 0, 0];
+    const categories: FocusCategory[] = [
+      FocusCategory.READING,
+      FocusCategory.WRITING,
+      FocusCategory.EXPERIMENT,
+      FocusCategory.THINKING
+    ];
+    const tasks = AppRepository.tasks();
+    for (let i = 0; i < tasks.length; i++) {
+      const task = tasks[i];
+      if (!task.done || !DateUtil.isInCurrentWeek(task.dueDate)) {
+        continue;
+      }
+      const index = categories.indexOf(task.category);
+      if (index >= 0) {
+        totals[index] += task.estimatedMinutes;
+      }
+    }
+    const schedules = AppRepository.schedules();
+    for (let i = 0; i < schedules.length; i++) {
+      const item = schedules[i];
+      if (!item.done || !DateUtil.isInCurrentWeek(item.date)) {
+        continue;
+      }
+      const index = categories.indexOf(item.category);
+      if (index >= 0) {
+        totals[index] += DateUtil.durationMinutes(item.startTime, item.endTime);
+      }
+    }
+    const result: WeeklyFocus[] = [];
+    for (let i = 0; i < categories.length; i++) {
+      if (totals[i] > 0) {
+        result.push({ category: categories[i], minutes: totals[i] });
+      }
+    }
+    return result;
   }
 
   static profile(): UserProfile {
@@ -307,6 +343,11 @@ export class AppRepository {
     const next = AppRepository.topics().slice();
     next.unshift(topic);
     AppRepository.state.topics = next;
+    AppRepository.persist();
+  }
+
+  static deleteTask(id: string): void {
+    AppRepository.state.tasks = AppRepository.tasks().filter((task: Task) => task.id !== id);
     AppRepository.persist();
   }
 
@@ -513,6 +554,55 @@ export class AppRepository {
     AppRepository.persist();
   }
 
+  static deleteGoal(id: string): void {
+    AppRepository.state.goals = AppRepository.goals().filter((goal: WeeklyGoal) => goal.id !== id);
+    AppRepository.persist();
+  }
+
+  static addMilestone(title: string, date: string, status: MilestoneStatus): void {
+    const item: Milestone = {
+      id: AppRepository.newId('milestone'),
+      title: title,
+      date: date,
+      status: status
+    };
+    const next = AppRepository.milestones().slice();
+    next.push(item);
+    AppRepository.state.milestones = next;
+    AppRepository.persist();
+  }
+
+  static deleteMilestone(id: string): void {
+    AppRepository.state.milestones = AppRepository.milestones().filter((item: Milestone) => item.id !== id);
+    AppRepository.persist();
+  }
+
+  static cycleMilestoneStatus(id: string): void {
+    const next: Milestone[] = [];
+    const current = AppRepository.milestones();
+    for (let i = 0; i < current.length; i++) {
+      const item = current[i];
+      if (item.id === id) {
+        let status = MilestoneStatus.NOT_STARTED;
+        if (item.status === MilestoneStatus.NOT_STARTED) {
+          status = MilestoneStatus.IN_PROGRESS;
+        } else if (item.status === MilestoneStatus.IN_PROGRESS) {
+          status = MilestoneStatus.COMPLETED;
+        }
+        next.push({
+          id: item.id,
+          title: item.title,
+          date: item.date,
+          status: status
+        });
+      } else {
+        next.push(item);
+      }
+    }
+    AppRepository.state.milestones = next;
+    AppRepository.persist();
+  }
+
   static addSchedule(title: string, startTime: string, endTime: string, category: FocusCategory,
     date: string): void {
     const item: ScheduleItem = {
@@ -550,6 +640,12 @@ export class AppRepository {
       }
     }
     AppRepository.state.schedules = next;
+    AppRepository.persist();
+  }
+
+  static deleteSchedule(id: string): void {
+    AppRepository.state.schedules =
+      AppRepository.schedules().filter((item: ScheduleItem) => item.id !== id);
     AppRepository.persist();
   }
 
