@@ -259,6 +259,7 @@ export class RouteName {
   static readonly LITERATURE_DETAIL: string = 'literatureDetail';
   static readonly NOTE_EDITOR: string = 'noteEditor';
   static readonly PROFILE_EDIT: string = 'profileEdit';
+  static readonly WEEKLY_REPORT: string = 'weeklyReport';
 }
 
 export class RouteParam {
