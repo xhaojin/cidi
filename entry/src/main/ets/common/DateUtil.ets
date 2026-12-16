@@ -85,6 +85,18 @@ export class DateUtil {
     return days;
   }
 
+  static weekStartKey(): string {
+    return DateUtil.dateKey(DateUtil.startOfWeek(new Date()));
+  }
+
+  static weekEndKey(): string {
+    return DateUtil.dateKey(DateUtil.addDays(DateUtil.startOfWeek(new Date()), 6));
+  }
+
+  static isInCurrentWeek(dateKey: string): boolean {
+    return dateKey >= DateUtil.weekStartKey() && dateKey <= DateUtil.weekEndKey();
+  }
+
   static relative(iso: string): string {
     const then = new Date(iso);
     const diff = Date.now() - then.getTime();
