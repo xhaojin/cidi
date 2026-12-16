@@ -363,7 +363,7 @@ export struct ProfileView {
             Text('次第 · 让研究循序渐进')
               .fontSize(11)
               .fontColor($r('app.color.text_tertiary'))
-            Text('本地优先 · 数据可迁移 · 版本 1.0.0')
+            Text('本地优先 · 数据可迁移 · 版本 1.1.0')
               .fontSize(9)
               .fontColor($r('app.color.text_tertiary'))
           }
