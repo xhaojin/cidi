@@ -12,6 +12,7 @@ import { TopicDetailPage } from './TopicDetailPage';
 import { LiteratureDetailPage } from './LiteratureDetailPage';
 import { NoteEditorPage } from './NoteEditorPage';
 import { ProfileEditPage } from './ProfileEditPage';
+import { WeeklyReportPage } from './WeeklyReportPage';
 import { RouteName, RouteParam } from '../model/Models';
 
 @Entry
@@ -67,6 +68,8 @@ struct Index {
       })
     } else if (name === RouteName.PROFILE_EDIT) {
       ProfileEditPage({ navStack: this.navStack })
+    } else if (name === RouteName.WEEKLY_REPORT) {
+      WeeklyReportPage({ navStack: this.navStack })
     }
   }
 
@@ -80,6 +83,9 @@ struct Index {
             },
             onOpenProfile: () => {
               this.switchTab(4);
+            },
+            onOpenReport: () => {
+              this.navStack.pushPathByName(RouteName.WEEKLY_REPORT, null);
             }
           })
         }

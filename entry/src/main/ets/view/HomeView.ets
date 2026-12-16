@@ -26,6 +26,8 @@ export struct HomeView {
   };
   @Param onOpenProfile: () => void = () => {
   };
+  @Param onOpenReport: () => void = () => {
+  };
 
   private todayTasks(): Task[] {
     const today = DateUtil.todayKey();
@@ -118,6 +120,25 @@ export struct HomeView {
     AppRepository.addTask(value, FocusCategory.THINKING);
     this.newTaskTitle = '';
     this.composerOpen = false;
+  }
+
+  private confirmDeleteTask(task: Task): void {
+    this.getUIContext().showAlertDialog({
+      title: '删除任务？',
+      message: `确定删除“${task.title}”吗？删除后无法恢复。`,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: AppTheme.DANGER,
+        action: () => {
+          AppRepository.deleteTask(task.id);
+        }
+      }
+    });
   }
 
   build() {
@@ -340,6 +361,9 @@ export struct HomeView {
                   }
                   .width(22)
                   .height(22)
+                  .onClick(() => {
+                    AppRepository.toggleTask(task.id);
+                  })
 
                   Column({ space: 3 }) {
                     Text(task.title)
@@ -361,18 +385,21 @@ export struct HomeView {
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
+                  .onClick(() => {
+                    AppRepository.toggleTask(task.id);
+                  })
 
-                  Image($r('app.media.ic_chevron_right'))
-                    .width(14)
-                    .height(14)
+                  Image($r('app.media.ic_trash'))
+                    .width(28)
+                    .height(28)
                     .fillColor($r('app.color.text_tertiary'))
-                    .opacity(task.done ? 0.4 : 0.8)
+                    .padding(6)
+                    .onClick(() => {
+                      this.confirmDeleteTask(task);
+                    })
                 }
                 .width('100%')
                 .padding({ top: 12, bottom: 12 })
-                .onClick(() => {
-                  AppRepository.toggleTask(task.id);
-                })
 
                 if (index < this.todayTasks().length - 1) {
                   Divider()
@@ -441,6 +468,52 @@ export struct HomeView {
             }
           })
           FocusDonut({ slices: AppRepository.focusSlices() })
+
+          Text('统计口径：本周已完成任务的预计时长 + 本周已完成日程的实际时长')
+            .fontSize(10)
+            .fontColor($r('app.color.text_tertiary'))
+            .width('100%')
+            .padding({ left: 4, right: 4 })
+
+          Row({ space: 12 }) {
+            Column() {
+              Image($r('app.media.ic_goal'))
+                .width(20)
+                .height(20)
+                .fillColor(AppTheme.PRIMARY)
+            }
+            .width(42)
+            .height(42)
+            .borderRadius(13)
+            .backgroundColor($r('app.color.bg_primary_soft'))
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Center)
+
+            Column({ space: 2 }) {
+              Text('本周组会 PPT')
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor($r('app.color.text_primary'))
+              Text('把这一周整理成可以汇报的幻灯片')
+                .fontSize(10)
+                .fontColor($r('app.color.text_tertiary'))
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            Text('生成')
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.primary'))
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+          .backgroundColor($r('app.color.bg_elevated'))
+          .borderRadius(AppTheme.RADIUS_LG)
+          .border({ width: 1, color: $r('app.color.border') })
+          .onClick(() => {
+            this.onOpenReport();
+          })
 
           Row({ space: 8 }) {
             Text('洞察')
