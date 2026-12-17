@@ -7,7 +7,6 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { DateUtil } from '../common/DateUtil';
-import { SeedData } from './SeedData';
 import {
   FocusCategory,
   FocusSlice,
@@ -43,22 +42,8 @@ export class AppRepository {
   static bootstrap(context: common.UIAbilityContext): void {
     //获取应用上下文
     AppRepository.context = context;
-    //首次启动加载演示数据
-    AppRepository.applySeed();
     //读取历史数据
     AppRepository.restore();
-  }
-
-  private static applySeed(): void {
-    AppRepository.state.topics = SeedData.topics();
-    AppRepository.state.tasks = SeedData.tasks();
-    AppRepository.state.literature = SeedData.literature();
-    AppRepository.state.notes = SeedData.notes();
-    AppRepository.state.goals = SeedData.goals();
-    AppRepository.state.schedules = SeedData.schedules();
-    AppRepository.state.milestones = SeedData.milestones();
-    AppRepository.state.focus = SeedData.focus();
-    AppRepository.state.profile = SeedData.profile();
   }
 
   //将数据从preferences中读到内存里交给AppStorageV2管理
@@ -647,20 +632,6 @@ export class AppRepository {
     AppRepository.state.schedules =
       AppRepository.schedules().filter((item: ScheduleItem) => item.id !== id);
     AppRepository.persist();
-  }
-
-  static async resetToSeed(): Promise<void> {
-    AppRepository.applySeed();
-    if (AppRepository.context === null) {
-      return;
-    }
-    try {
-      const store = await preferences.getPreferences(AppRepository.context, STORE_NAME);
-      await store.delete(SNAPSHOT_KEY);
-      await store.flush();
-    } catch (error) {
-      hilog.error(DOMAIN, TAG, 'Reset failed: %{public}s', JSON.stringify(error));
-    }
   }
 
   private static newId(prefix: string): string {
