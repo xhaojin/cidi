@@ -108,7 +108,7 @@ export struct FocusDonut {
               .fontColor($r('app.color.text_primary'))
           }
           .width('100%')
-        }, (item: FocusSlice) => item.category)
+        }, (item: FocusSlice) => `${item.category}_${item.percent}`)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
