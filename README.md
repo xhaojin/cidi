@@ -2,6 +2,8 @@
 
 面向硕士、博士研究生的**科研规划与知识管理** HarmonyOS 应用。名字取“次第”之意：把长期研究拆成阶段，把阶段落进今天，按顺序推进。
 
+> 当前版本：**1.1.0**（versionCode 1001000）
+
 ![次第应用图标](entry/src/main/resources/base/media/startIcon.png)
 
 ## 已实现
@@ -27,7 +29,8 @@
 | 路由 | `Navigation` + `NavDestination`，一级页面用 `Tabs` |
 | 状态 | `@ObservedV2 @Trace @Local` + `AppStorageV2` |
 | 持久化 | `@kit.ArkData` Preferences（本地 JSON 快照）       |
-| 系统能力 | 系统文件选择器、JSON 数据导出/导入、Toast、AlertDialog       |
+| 系统能力 | 系统文件选择器、JSON 数据导出/导入、PPTX 模板导出、Toast、AlertDialog |
+| 文件与压缩 | `@kit.CoreFileKit` 文件选择器、`@kit.BasicServicesKit` zlib 解压/重打包 PPTX |
 
 ## 目录结构
 
@@ -40,14 +43,15 @@ cidi/
 │  │  │  ├─ entryability/            # UIAbility，启动时注入数据仓库
 │  │  │  ├─ common/                  # 设计令牌、日期工具
 │  │  │  ├─ model/                   # 领域模型、枚举、路由常量
-│  │  │  ├─ data/                    # SeedData + AppRepository
+│  │  │  ├─ data/                    # SeedData + AppRepository + WeeklyReportService
 │  │  │  ├─ components/              # 通用 UI、Canvas 环图
 │  │  │  ├─ view/                    # 5 个一级 Tab 页面
-│  │  │  └─ pages/                   # 根容器与 4 个二级页面
+│  │  │  └─ pages/                   # 根容器与 6 个二级页面
 │  │  ├─ resources/
 │  │  │  ├─ base/element/            # 颜色、字符串、字号
 │  │  │  ├─ dark/element/            # 深色色板
-│  │  │  └─ base/media/              # 图标、应用图标、启动图
+│  │  │  ├─ base/media/              # 图标、应用图标、启动图
+│  │  │  └─ rawfile/                 # 组会 PPTX 模板
 │  │  └─ module.json5
 │  └─ build/default/outputs/default/ # HAP 构建产物
 ├─ store/                            # 应用市场图标、手机/平板截图
@@ -77,7 +81,22 @@ AppStorageV2  ──────►  AppRepository  ──────►  Prefe
 - 启动时 `EntryAbility.onCreate` 先同步注入种子数据，再异步恢复本地快照，保证首帧不空白。
 - 页面不直接操作数组，所有修改通过 `AppRepository` 的语义方法完成。
 - 数据快照以 JSON 存储，便于后续迁移到关系型数据库、云同步或文件导入导出。
-- 目前演示数据固定为 `SeedData`，正式版应增加首次启动引导与真实用户资料编辑。
+- 本周科研时间由 `AppRepository.focus()` 实时计算：本周已完成任务的预计时长 + 本周已完成日程的实际时长。
+- 组会汇报由 `WeeklyReportService` 在本机读取 PPTX 模板并替换占位符，导出 `.pptx` 文件；不访问网络，不上传研究数据。
+- 首次启动写入演示数据；个人资料可在“我的 → 编辑”中修改，数据可在“我的”中导出、导入或清空。
+
+## 版本记录
+
+### 1.1.0（2026-12）
+
+- 新增组会汇报页：汇总本周任务、日程、课题、文献、笔记、目标和下周计划，支持填写问题与支持需求，导出 6 页 PPTX。
+- 任务、日程、周目标、里程碑支持删除；里程碑支持新增和状态切换。
+- 本周科研时间改为由已完成任务和已完成日程自动汇总，并修复占比随数据变化不刷新的问题。
+- 平板端商店截图更新为 7 张，新增组会汇报页面。
+
+### 1.0.0（2026-12）
+
+- 首个版本：首页、课题、文献、笔记、规划、我的、本地持久化、JSON 备份/恢复、隐私托管。
 
 ## 设计说明
 
