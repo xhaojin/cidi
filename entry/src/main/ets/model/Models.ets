@@ -67,6 +67,8 @@ export interface Literature {
   abstract: string;
   starred: boolean;
   addedAt: string;
+  pdfPath?: string;
+  pdfName?: string;
 }
 
 export interface Note {
@@ -256,7 +258,10 @@ export class ModelLabels {
 export class RouteName {
   static readonly PLANNING: string = 'planning';
   static readonly TOPIC_DETAIL: string = 'topicDetail';
+  static readonly TOPIC_EDIT: string = 'topicEdit';
   static readonly LITERATURE_DETAIL: string = 'literatureDetail';
+  static readonly LITERATURE_EDIT: string = 'literatureEdit';
+  static readonly PDF_VIEWER: string = 'pdfViewer';
   static readonly NOTE_EDITOR: string = 'noteEditor';
   static readonly PROFILE_EDIT: string = 'profileEdit';
   static readonly WEEKLY_REPORT: string = 'weeklyReport';

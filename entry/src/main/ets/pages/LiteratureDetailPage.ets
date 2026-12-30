@@ -3,8 +3,9 @@
  */
 import { AppTheme } from '../common/AppTheme';
 import { AppRepository } from '../data/AppRepository';
+import { PdfFileService } from '../data/PdfFileService';
 import { PageHeader, ProgressBar, TagChip } from '../components/CommonComponents';
-import { Literature, LiteratureLanguage, RepositoryState } from '../model/Models';
+import { Literature, LiteratureLanguage, RepositoryState, RouteName, RouteParam } from '../model/Models';
 import { AppStorageV2 } from '@kit.ArkUI';
 
 @ComponentV2
@@ -44,6 +45,58 @@ export struct LiteratureDetailPage {
     this.getUIContext().getPromptAction().showToast({ message: value >= 100 ? '已标记读完' : `阅读进度已更新为 ${value}%` });
   }
 
+  private openEdit(): void {
+    this.navStack.pushPathByName(RouteName.LITERATURE_EDIT, new RouteParam(this.literatureId));
+  }
+
+  private hasPdf(): boolean {
+    return PdfFileService.exists(this.currentLiterature().pdfPath);
+  }
+
+  private hasPdfRecord(): boolean {
+    const name = this.currentLiterature().pdfName;
+    return name !== undefined && name.length > 0;
+  }
+
+  private pdfDisplayName(): string {
+    const name = this.currentLiterature().pdfName;
+    return name !== undefined && name.length > 0 ? name : 'PDF 原文';
+  }
+
+  private openPdf(): void {
+    if (!this.hasPdf()) {
+      this.getUIContext().getPromptAction().showToast({ message: 'PDF 文件不存在，请在编辑页重新选择' });
+      return;
+    }
+    this.navStack.pushPathByName(RouteName.PDF_VIEWER, new RouteParam(this.literatureId));
+  }
+
+  private confirmDeleteLiterature(): void {
+    const title = this.currentLiterature().title;
+    const hasFile = this.hasPdf();
+    const message = hasFile ?
+      `确定删除“${title}”吗？本机导入的 PDF 文件也会一并删除，且无法恢复。` :
+      `确定删除“${title}”吗？删除后无法恢复。`;
+    this.getUIContext().showAlertDialog({
+      title: '删除文献？',
+      message: message,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: AppTheme.DANGER,
+        action: () => {
+          AppRepository.deleteLiterature(this.literatureId);
+          this.navStack.pop();
+          this.getUIContext().getPromptAction().showToast({ message: '文献已删除' });
+        }
+      }
+    });
+  }
+
   build() {
     NavDestination() {
       Scroll() {
@@ -52,13 +105,13 @@ export struct LiteratureDetailPage {
             PageHeader({
               title: '文献详情',
               showBack: true,
-              actionLabel: this.currentLiterature().starred ? '已重点' : '重点',
-              actionIcon: $r('app.media.ic_star'),
+              actionLabel: '编辑',
+              actionIcon: $r('app.media.ic_edit'),
               onBack: () => {
                 this.navStack.pop();
               },
               onAction: () => {
-                AppRepository.toggleLiteratureStar(this.literatureId);
+                this.openEdit();
               }
             })
 
@@ -129,6 +182,66 @@ export struct LiteratureDetailPage {
             .backgroundColor($r('app.color.bg_elevated'))
             .borderRadius(AppTheme.RADIUS_XL)
             .border({ width: 1, color: $r('app.color.border') })
+
+            if (this.hasPdf()) {
+              Row({ space: 12 }) {
+                Column() {
+                  Image($r('app.media.ic_literature'))
+                    .width(20)
+                    .height(20)
+                    .fillColor($r('app.color.primary'))
+                }
+                .width(40)
+                .height(40)
+                .borderRadius(12)
+                .backgroundColor($r('app.color.bg_primary_soft'))
+                .justifyContent(FlexAlign.Center)
+                .alignItems(HorizontalAlign.Center)
+
+                Column({ space: 3 }) {
+                  Text('PDF 原文')
+                    .fontSize(11)
+                    .fontColor($r('app.color.text_tertiary'))
+                  Text(this.pdfDisplayName())
+                    .fontSize(12)
+                    .fontColor($r('app.color.text_primary'))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                Button('打开 PDF')
+                  .height(36)
+                  .fontSize(12)
+                  .fontColor($r('app.color.text_on_primary'))
+                  .backgroundColor($r('app.color.primary'))
+                  .borderRadius(11)
+                  .onClick(() => {
+                    this.openPdf();
+                  })
+              }
+              .width('100%')
+              .padding(14)
+              .backgroundColor($r('app.color.bg_elevated'))
+              .borderRadius(AppTheme.RADIUS_LG)
+              .border({ width: 1, color: $r('app.color.border') })
+            } else if (this.hasPdfRecord()) {
+              Row({ space: 8 }) {
+                Image($r('app.media.ic_info'))
+                  .width(15)
+                  .height(15)
+                  .fillColor(AppTheme.DANGER)
+                Text('PDF 文件不在本机，可在编辑页重新选择。')
+                  .fontSize(11)
+                  .fontColor(AppTheme.DANGER)
+                  .layoutWeight(1)
+              }
+              .width('100%')
+              .padding({ left: 13, right: 13, top: 10, bottom: 10 })
+              .backgroundColor($r('app.color.bg_danger_soft'))
+              .borderRadius(AppTheme.RADIUS_MD)
+            }
 
             Column({ space: 8 }) {
               Text('摘要')
@@ -212,6 +325,17 @@ export struct LiteratureDetailPage {
                 this.getUIContext().getPromptAction().showToast({ message: '已标记读完，可在首页查看统计' });
               })
 
+            Button('删除文献')
+              .width('100%')
+              .height(42)
+              .fontSize(13)
+              .fontColor(AppTheme.DANGER)
+              .backgroundColor($r('app.color.bg_danger_soft'))
+              .borderRadius(13)
+              .onClick(() => {
+                this.confirmDeleteLiterature();
+              })
+
             Text('文献元数据可在后续版本接入 DOI / arXiv 自动解析')
               .fontSize(10)
               .fontColor($r('app.color.text_tertiary'))
@@ -240,6 +364,9 @@ export struct LiteratureDetailPage {
       .edgeEffect(EdgeEffect.Spring)
     }
     .hideTitleBar(true)
+    .onShown(() => {
+      this.draftProgress = this.currentLiterature().progress;
+    })
     .backgroundColor($r('app.color.bg_page'))
   }
 }

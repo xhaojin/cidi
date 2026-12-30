@@ -5,7 +5,7 @@ import { AppTheme } from '../common/AppTheme';
 import { AppRepository } from '../data/AppRepository';
 import { PageHeader, ProgressBar, StatusBadge } from '../components/CommonComponents';
 import {
-  ModelLabels, RepositoryState, Task,
+  ModelLabels, RepositoryState, RouteName, RouteParam, Task,
   Topic,
   TopicStatus
 } from '../model/Models';
@@ -55,6 +55,36 @@ export struct TopicDetailPage {
     this.draftProgress = 100;
     AppRepository.updateTopicProgress(this.topicId, 100);
     this.getUIContext().getPromptAction().showToast({ message: '已标记为完成' });
+  }
+
+  private openEdit(): void {
+    this.navStack.pushPathByName(RouteName.TOPIC_EDIT, new RouteParam(this.topicId));
+  }
+
+  private confirmDeleteTopic(): void {
+    const title = this.currentTopic().title;
+    const taskCount = this.relatedTasks().length;
+    const message = taskCount > 0 ?
+      `确定删除“${title}”吗？其关联的 ${taskCount} 项任务也会一并删除，且无法恢复。` :
+      `确定删除“${title}”吗？删除后无法恢复。`;
+    this.getUIContext().showAlertDialog({
+      title: '删除课题？',
+      message: message,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: AppTheme.DANGER,
+        action: () => {
+          AppRepository.deleteTopic(this.topicId);
+          this.navStack.pop();
+          this.getUIContext().getPromptAction().showToast({ message: '课题已删除' });
+        }
+      }
+    });
   }
 
   private confirmDeleteTask(task: Task): void {
@@ -180,6 +210,31 @@ export struct TopicDetailPage {
             .backgroundColor($r('app.color.bg_elevated'))
             .borderRadius(AppTheme.RADIUS_XL)
             .border({ width: 1, color: $r('app.color.border') })
+
+            Row({ space: 10 }) {
+              Button('编辑课题')
+                .layoutWeight(1)
+                .height(40)
+                .fontSize(12)
+                .fontColor($r('app.color.primary'))
+                .backgroundColor($r('app.color.bg_elevated'))
+                .border({ width: 1, color: $r('app.color.border') })
+                .borderRadius(12)
+                .onClick(() => {
+                  this.openEdit();
+                })
+              Button('删除课题')
+                .layoutWeight(1)
+                .height(40)
+                .fontSize(12)
+                .fontColor(AppTheme.DANGER)
+                .backgroundColor($r('app.color.bg_danger_soft'))
+                .borderRadius(12)
+                .onClick(() => {
+                  this.confirmDeleteTopic();
+                })
+            }
+            .width('100%')
 
             if (this.currentTopic().nextStep.length > 0) {
               Row({ space: 12 }) {
@@ -382,6 +437,9 @@ export struct TopicDetailPage {
       .edgeEffect(EdgeEffect.Spring)
     }
     .hideTitleBar(true)
+    .onShown(() => {
+      this.draftProgress = this.currentTopic().progress;
+    })
     .backgroundColor($r('app.color.bg_page'))
   }
 }

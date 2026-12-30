@@ -9,7 +9,10 @@ import { NotesView } from '../view/NotesView';
 import { ProfileView } from '../view/ProfileView';
 import { PlanningPage } from './PlanningPage';
 import { TopicDetailPage } from './TopicDetailPage';
+import { TopicEditPage } from './TopicEditPage';
 import { LiteratureDetailPage } from './LiteratureDetailPage';
+import { LiteratureEditPage } from './LiteratureEditPage';
+import { LiteraturePdfPage } from './LiteraturePdfPage';
 import { NoteEditorPage } from './NoteEditorPage';
 import { ProfileEditPage } from './ProfileEditPage';
 import { WeeklyReportPage } from './WeeklyReportPage';
@@ -56,8 +59,23 @@ struct Index {
         navStack: this.navStack,
         topicId: (param as RouteParam).id
       })
+    } else if (name === RouteName.TOPIC_EDIT) {
+      TopicEditPage({
+        navStack: this.navStack,
+        topicId: (param as RouteParam).id
+      })
     } else if (name === RouteName.LITERATURE_DETAIL) {
       LiteratureDetailPage({
+        navStack: this.navStack,
+        literatureId: (param as RouteParam).id
+      })
+    } else if (name === RouteName.LITERATURE_EDIT) {
+      LiteratureEditPage({
+        navStack: this.navStack,
+        literatureId: (param as RouteParam).id
+      })
+    } else if (name === RouteName.PDF_VIEWER) {
+      LiteraturePdfPage({
         navStack: this.navStack,
         literatureId: (param as RouteParam).id
       })

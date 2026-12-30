@@ -83,14 +83,38 @@ struct AddScheduleDialog {
   @State endTime: string = '10:00';
   @State category: FocusCategory = FocusCategory.READING;
 
-  private isTime(value: string): boolean {
+  private timeToDate(value: string): Date {
     const parts = value.split(':');
-    if (parts.length !== 2) {
-      return false;
+    const date = new Date();
+    if (parts.length === 2) {
+      date.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
     }
-    const hour = Number(parts[0]);
-    const minute = Number(parts[1]);
-    return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+    return date;
+  }
+
+  private formatTime(hour: number, minute: number): string {
+    const hourText = hour < 10 ? `0${hour}` : `${hour}`;
+    const minuteText = minute < 10 ? `0${minute}` : `${minute}`;
+    return `${hourText}:${minuteText}`;
+  }
+
+  private selectTime(isStart: boolean): void {
+    this.getUIContext().showTimePickerDialog({
+      selected: this.timeToDate(isStart ? this.startTime : this.endTime),
+      useMilitaryTime: true,
+      onAccept: (value: TimePickerResult) => {
+        const time = this.formatTime(value.hour, value.minute);
+        if (isStart) {
+          this.startTime = time;
+        } else {
+          this.endTime = time;
+        }
+      }
+    });
+  }
+
+  private validRange(): boolean {
+    return DateUtil.toMinutes(this.endTime) > DateUtil.toMinutes(this.startTime);
   }
 
   build() {
@@ -126,14 +150,23 @@ struct AddScheduleDialog {
           Text('开始')
             .fontSize(11)
             .fontColor($r('app.color.text_secondary'))
-          TextInput({ text: this.startTime, placeholder: '09:00' })
+          Row() {
+            Text(this.startTime)
+              .fontSize(16)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.text_primary'))
+              .layoutWeight(1)
+            Image($r('app.media.ic_clock'))
+              .width(16)
+              .height(16)
+              .fillColor($r('app.color.text_tertiary'))
+          }
             .height(44)
-            .fontSize(13)
-            .fontColor($r('app.color.text_primary'))
+            .padding({ left: 12, right: 10 })
             .backgroundColor($r('app.color.input_bg'))
             .borderRadius(11)
-            .onChange((value: string) => {
-              this.startTime = value;
+            .onClick(() => {
+              this.selectTime(true);
             })
         }
         .layoutWeight(1)
@@ -142,20 +175,36 @@ struct AddScheduleDialog {
           Text('结束')
             .fontSize(11)
             .fontColor($r('app.color.text_secondary'))
-          TextInput({ text: this.endTime, placeholder: '10:00' })
+          Row() {
+            Text(this.endTime)
+              .fontSize(16)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.text_primary'))
+              .layoutWeight(1)
+            Image($r('app.media.ic_clock'))
+              .width(16)
+              .height(16)
+              .fillColor($r('app.color.text_tertiary'))
+          }
             .height(44)
-            .fontSize(13)
-            .fontColor($r('app.color.text_primary'))
+            .padding({ left: 12, right: 10 })
             .backgroundColor($r('app.color.input_bg'))
             .borderRadius(11)
-            .onChange((value: string) => {
-              this.endTime = value;
+            .onClick(() => {
+              this.selectTime(false);
             })
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
+
+      if (!this.validRange()) {
+        Text('结束时间需要晚于开始时间')
+          .fontSize(10)
+          .fontColor(AppTheme.DANGER)
+          .width('100%')
+      }
 
       Column({ space: 8 }) {
         Text('类型')
@@ -202,12 +251,10 @@ struct AddScheduleDialog {
         .fontColor($r('app.color.text_on_primary'))
         .backgroundColor($r('app.color.primary'))
         .borderRadius(13)
-        .enabled(this.title.trim().length > 0)
-        .opacity(this.title.trim().length > 0 ? 1 : 0.5)
+        .enabled(this.title.trim().length > 0 && this.validRange())
+        .opacity(this.title.trim().length > 0 && this.validRange() ? 1 : 0.5)
         .onClick(() => {
-          const start = this.isTime(this.startTime) ? this.startTime : '09:00';
-          const end = this.isTime(this.endTime) ? this.endTime : '10:00';
-          this.onCreate(this.title.trim(), start, end, this.category);
+          this.onCreate(this.title.trim(), this.startTime, this.endTime, this.category);
           this.controller?.close();
         })
     }

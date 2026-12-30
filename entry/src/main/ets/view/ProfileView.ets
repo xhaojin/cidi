@@ -85,7 +85,7 @@ export struct ProfileView {
   private confirmImport(): void {
     this.getUIContext().showAlertDialog({
       title: '导入数据备份？',
-      message: '导入会覆盖当前全部数据，包括个人资料、课题、任务、文献、笔记、目标和日程。建议先导出当前数据。',
+      message: '导入会覆盖当前全部数据，包括个人资料、课题、任务、文献、笔记、目标和日程。JSON 备份不包含 PDF 文件，换机后需重新选择 PDF。',
       primaryButton: {
         value: '取消',
         action: () => {
@@ -136,7 +136,7 @@ export struct ProfileView {
   private confirmClearData(): void {
     this.getUIContext().showAlertDialog({
       title: '清空全部数据？',
-      message: '个人资料、课题、任务、文献、笔记、目标、日程和里程碑都会被删除，且无法撤销。建议先导出备份。',
+      message: '个人资料、课题、任务、文献、笔记、目标、日程、里程碑和已导入的 PDF 文件都会被删除，且无法撤销。建议先导出备份。',
       primaryButton: {
         value: '取消',
         action: () => {
@@ -328,7 +328,7 @@ export struct ProfileView {
               SettingsRow({
                 icon: $r('app.media.ic_download'),
                 title: '导出数据备份',
-                subtitle: '保存为 JSON 文件，可迁移到其他设备',
+                subtitle: '保存为 JSON 文件；PDF 文件不包含在内',
                 onTap: () => {
                   this.exportBackup();
                 }
@@ -363,7 +363,7 @@ export struct ProfileView {
             Text('次第 · 让研究循序渐进')
               .fontSize(11)
               .fontColor($r('app.color.text_tertiary'))
-            Text('本地优先 · 数据可迁移 · 版本 1.1.0')
+            Text('本地优先 · 数据可迁移 · 版本 1.2.0')
               .fontSize(9)
               .fontColor($r('app.color.text_tertiary'))
           }

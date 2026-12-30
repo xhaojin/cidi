@@ -7,6 +7,7 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { DateUtil } from '../common/DateUtil';
+import { PdfFileService } from './PdfFileService';
 import {
   FocusCategory,
   FocusSlice,
@@ -31,7 +32,9 @@ import { AppStorageV2 } from '@kit.ArkUI';
 const DOMAIN: number = 0x0001;
 const TAG: string = 'CidiRepository';
 const STORE_NAME: string = 'cidi_preferences';
-const SNAPSHOT_KEY: string = 'snapshot_v1';
+const SNAPSHOT_KEY: string = 'snapshot_v2';
+const LEGACY_SNAPSHOT_KEY: string = 'snapshot_v1';
+const SCHEMA_VERSION: number = 2;
 
 export class AppRepository {
   private static context: common.UIAbilityContext | null = null;
@@ -53,22 +56,70 @@ export class AppRepository {
     }
     try {
       const store = await preferences.getPreferences(AppRepository.context, STORE_NAME);
-      const raw = await store.get(SNAPSHOT_KEY, '') as string;
+      let raw = await store.get(SNAPSHOT_KEY, '') as string;
+      if (raw.length === 0) {
+        raw = await store.get(LEGACY_SNAPSHOT_KEY, '') as string;
+      }
       if (raw.length === 0) {
         return;
       }
       const state = JSON.parse(raw) as PersistedState;
-      AppRepository.applySnapshot(state);
+      const migrated = AppRepository.migrate(state);
+      AppRepository.applySnapshot(migrated);
+      if (state.version !== SCHEMA_VERSION) {
+        AppRepository.persist();
+      }
       hilog.info(DOMAIN, TAG, 'Snapshot restored.');
     } catch (error) {
       hilog.error(DOMAIN, TAG, 'Restore failed: %{public}s', JSON.stringify(error));
     }
   }
 
+  private static normalizeLiterature(item: Literature): Literature {
+    return {
+      id: item.id,
+      title: item.title,
+      authors: item.authors,
+      year: item.year,
+      language: item.language,
+      progress: item.progress,
+      tags: item.tags,
+      abstract: item.abstract,
+      starred: item.starred,
+      addedAt: item.addedAt,
+      pdfPath: item.pdfPath !== undefined ? item.pdfPath : '',
+      pdfName: item.pdfName !== undefined ? item.pdfName : ''
+    };
+  }
+
+  private static migrate(state: PersistedState): PersistedState {
+    const literature: Literature[] = [];
+    for (let i = 0; i < state.literature.length; i++) {
+      literature.push(AppRepository.normalizeLiterature(state.literature[i]));
+    }
+    return {
+      version: SCHEMA_VERSION,
+      savedAt: state.savedAt,
+      topics: state.topics,
+      tasks: state.tasks,
+      literature: literature,
+      notes: state.notes,
+      goals: state.goals,
+      schedules: state.schedules,
+      milestones: state.milestones,
+      focus: state.focus,
+      profile: state.profile
+    };
+  }
+
   private static applySnapshot(state: PersistedState): void {
     AppRepository.state.topics = state.topics;
     AppRepository.state.tasks = state.tasks;
-    AppRepository.state.literature = state.literature;
+    const literature: Literature[] = [];
+    for (let i = 0; i < state.literature.length; i++) {
+      literature.push(AppRepository.normalizeLiterature(state.literature[i]));
+    }
+    AppRepository.state.literature = literature;
     AppRepository.state.notes = state.notes;
     AppRepository.state.goals = state.goals;
     AppRepository.state.schedules = state.schedules;
@@ -80,7 +131,7 @@ export class AppRepository {
   //数据快照，通过AppRepository提供的get方法快速获取
   private static snapshot(): PersistedState {
     return {
-      version: 1,
+      version: SCHEMA_VERSION,
       savedAt: new Date().toISOString(),
       topics: AppRepository.topics(),
       tasks: AppRepository.tasks(),
@@ -194,6 +245,10 @@ export class AppRepository {
 
   //清空当前用户所有数据
   static clearAllData(): void {
+    const currentLiterature = AppRepository.literature();
+    for (let i = 0; i < currentLiterature.length; i++) {
+      PdfFileService.deleteFile(currentLiterature[i].pdfPath);
+    }
     AppRepository.state.topics = []
     AppRepository.state.tasks = []
     AppRepository.state.literature = []
@@ -216,13 +271,13 @@ export class AppRepository {
   static importFromJson(raw: string): boolean {
     try {
       const state = JSON.parse(raw) as PersistedState;
-      if (state.version !== 1 || state.topics === undefined || state.tasks === undefined ||
+      if ((state.version !== 1 && state.version !== 2) || state.topics === undefined || state.tasks === undefined ||
         state.literature === undefined || state.notes === undefined || state.goals === undefined ||
         state.schedules === undefined || state.milestones === undefined || state.focus === undefined ||
         state.profile === undefined) {
         return false;
       }
-      AppRepository.applySnapshot(state);
+      AppRepository.applySnapshot(AppRepository.migrate(state));
       AppRepository.persist();
       return true;
     } catch (error) {
@@ -336,6 +391,39 @@ export class AppRepository {
     AppRepository.persist();
   }
 
+  static updateTopic(id: string, title: string, description: string, nextStep: string,
+    status: TopicStatus): void {
+    const next: Topic[] = [];
+    const current = AppRepository.topics();
+    for (let i = 0; i < current.length; i++) {
+      const item = current[i];
+      if (item.id === id) {
+        next.push({
+          id: item.id,
+          title: title,
+          description: description,
+          nextStep: nextStep,
+          status: status,
+          progress: status === TopicStatus.COMPLETED ? 100 : item.progress,
+          startDate: item.startDate,
+          taskCount: item.taskCount,
+          noteCount: item.noteCount
+        });
+      } else {
+        next.push(item);
+      }
+    }
+    AppRepository.state.topics = next;
+    AppRepository.persist();
+  }
+
+  static deleteTopic(id: string): void {
+    AppRepository.state.topics = AppRepository.topics().filter((topic: Topic) => topic.id !== id);
+    // 课题是关联任务的归属，删除课题时一并清理其任务，避免留下悬空引用。
+    AppRepository.state.tasks = AppRepository.tasks().filter((task: Task) => task.topicId !== id);
+    AppRepository.persist();
+  }
+
   static updateTopicProgress(id: string, progress: number): void {
     const next: Topic[] = [];
     const current = AppRepository.topics();
@@ -373,11 +461,139 @@ export class AppRepository {
       tags: [language === LiteratureLanguage.EN ? '英文' : '中文'],
       abstract: '暂未填写摘要。可在文献详情中补充阅读目标与关键结论。',
       starred: false,
-      addedAt: new Date().toISOString()
+      addedAt: new Date().toISOString(),
+      pdfPath: '',
+      pdfName: ''
     };
     const next = AppRepository.literature().slice();
     next.unshift(item);
     AppRepository.state.literature = next;
+    AppRepository.persist();
+  }
+
+  static async importLiteraturePdf(title: string, authors: string, year: number,
+    language: LiteratureLanguage, sourceUri: string, fileName: string): Promise<string> {
+    if (AppRepository.context === null) {
+      return '';
+    }
+    const id = AppRepository.newId('lit');
+    const pdfPath = await PdfFileService.copyToSandbox(AppRepository.context, sourceUri, id);
+    if (pdfPath.length === 0) {
+      return '';
+    }
+    const item: Literature = {
+      id: id,
+      title: title,
+      authors: authors,
+      year: year,
+      language: language,
+      progress: 0,
+      tags: [language === LiteratureLanguage.EN ? '英文' : '中文', 'PDF'],
+      abstract: '已导入 PDF 原文。可在文献详情中补充摘要、标签和阅读进度。',
+      starred: false,
+      addedAt: new Date().toISOString(),
+      pdfPath: pdfPath,
+      pdfName: fileName
+    };
+    const next = AppRepository.literature().slice();
+    next.unshift(item);
+    AppRepository.state.literature = next;
+    AppRepository.persist();
+    return id;
+  }
+
+  static updateLiterature(id: string, title: string, authors: string, year: number,
+    language: LiteratureLanguage, abstract: string, tags: string[]): void {
+    const next: Literature[] = [];
+    const current = AppRepository.literature();
+    for (let i = 0; i < current.length; i++) {
+      const item = current[i];
+      if (item.id === id) {
+        next.push({
+          id: item.id,
+          title: title,
+          authors: authors,
+          year: year,
+          language: language,
+          progress: item.progress,
+          tags: tags,
+          abstract: abstract,
+          starred: item.starred,
+          addedAt: item.addedAt,
+          pdfPath: item.pdfPath !== undefined ? item.pdfPath : '',
+          pdfName: item.pdfName !== undefined ? item.pdfName : ''
+        });
+      } else {
+        next.push(item);
+      }
+    }
+    AppRepository.state.literature = next;
+    AppRepository.persist();
+  }
+
+  static async replaceLiteraturePdf(id: string, sourceUri: string, fileName: string): Promise<boolean> {
+    if (AppRepository.context === null) {
+      return false;
+    }
+    const current = AppRepository.literature();
+    let oldPath = '';
+    let found = false;
+    for (let i = 0; i < current.length; i++) {
+      const item = current[i];
+      if (item.id === id) {
+        found = true;
+        oldPath = item.pdfPath !== undefined ? item.pdfPath : '';
+        break;
+      }
+    }
+    if (!found) {
+      return false;
+    }
+    const pdfPath = await PdfFileService.copyToSandbox(
+      AppRepository.context, sourceUri, `${id}_${Date.now().toString(36)}`);
+    if (pdfPath.length === 0) {
+      return false;
+    }
+    const next: Literature[] = [];
+    for (let i = 0; i < current.length; i++) {
+      const item = current[i];
+      if (item.id === id) {
+        next.push({
+          id: item.id,
+          title: item.title,
+          authors: item.authors,
+          year: item.year,
+          language: item.language,
+          progress: item.progress,
+          tags: item.tags,
+          abstract: item.abstract,
+          starred: item.starred,
+          addedAt: item.addedAt,
+          pdfPath: pdfPath,
+          pdfName: fileName
+        });
+      } else {
+        next.push(item);
+      }
+    }
+    AppRepository.state.literature = next;
+    AppRepository.persist();
+    PdfFileService.deleteFile(oldPath);
+    return true;
+  }
+
+  static deleteLiterature(id: string): void {
+    let pdfPath = '';
+    const current = AppRepository.literature();
+    for (let i = 0; i < current.length; i++) {
+      const item = current[i];
+      if (item.id === id) {
+        pdfPath = item.pdfPath !== undefined ? item.pdfPath : '';
+        break;
+      }
+    }
+    AppRepository.state.literature = current.filter((item: Literature) => item.id !== id);
+    PdfFileService.deleteFile(pdfPath);
     AppRepository.persist();
   }
 
@@ -397,7 +613,9 @@ export class AppRepository {
           tags: item.tags,
           abstract: item.abstract,
           starred: !item.starred,
-          addedAt: item.addedAt
+          addedAt: item.addedAt,
+          pdfPath: item.pdfPath !== undefined ? item.pdfPath : '',
+          pdfName: item.pdfName !== undefined ? item.pdfName : ''
         });
       } else {
         next.push(item);
@@ -423,7 +641,9 @@ export class AppRepository {
           tags: item.tags,
           abstract: item.abstract,
           starred: item.starred,
-          addedAt: item.addedAt
+          addedAt: item.addedAt,
+          pdfPath: item.pdfPath !== undefined ? item.pdfPath : '',
+          pdfName: item.pdfName !== undefined ? item.pdfName : ''
         });
       } else {
         next.push(item);

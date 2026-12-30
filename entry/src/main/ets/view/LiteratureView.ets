@@ -1,8 +1,11 @@
 /**
  * 文献库：检索、语言/阅读状态筛选，以及阅读进度管理。
  */
+import { common } from '@kit.AbilityKit';
+import { picker } from '@kit.CoreFileKit';
 import { AppTheme } from '../common/AppTheme';
 import { AppRepository } from '../data/AppRepository';
+import { PdfFileService } from '../data/PdfFileService';
 import {
   EmptyState,
   FilterPill,
@@ -170,6 +173,7 @@ export struct LiteratureView {
   @Local keyword: string = '';
   @Local filterKey: string = 'all';
   @Local contentWidth: number = 0;
+  @Local importing: boolean = false;
   @Param onOpenLiterature: (id: string) => void = () => {
   };
 
@@ -235,6 +239,38 @@ export struct LiteratureView {
     });
   }
 
+  private async importPdf(): Promise<void> {
+    if (this.importing) {
+      return;
+    }
+    try {
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const documentPicker = new picker.DocumentViewPicker(context);
+      const options = new picker.DocumentSelectOptions();
+      options.maxSelectNumber = 1;
+      options.fileSuffixFilters = ['PDF 文档|.pdf'];
+      const uris = await documentPicker.select(options);
+      if (uris.length === 0) {
+        return;
+      }
+      this.importing = true;
+      const fileName = PdfFileService.fileNameFromUri(uris[0]);
+      const title = PdfFileService.titleFromFileName(fileName);
+      const language = PdfFileService.languageFromFileName(fileName);
+      const id = await AppRepository.importLiteraturePdf(
+        title, '待补充', new Date().getFullYear(), language, uris[0], fileName);
+      if (id.length > 0) {
+        this.getUIContext().getPromptAction().showToast({ message: '已导入 PDF，可在文献详情中编辑标题和作者' });
+      } else {
+        this.getUIContext().getPromptAction().showToast({ message: 'PDF 导入失败，请重试' });
+      }
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '文件选择已取消或导入失败' });
+    } finally {
+      this.importing = false;
+    }
+  }
+
   @Builder
   LiteratureCard(item: Literature, cardWidth: string) {
     Column({ space: 11 }) {
@@ -260,7 +296,7 @@ export struct LiteratureView {
       .width('100%')
       .alignItems(VerticalAlign.Top)
 
-      Text(`${item.authors} · ${item.year} · ${item.language === LiteratureLanguage.EN ? '英文' : '中文'}`)
+      Text(`${item.authors} · ${item.year} · ${item.language === LiteratureLanguage.EN ? '英文' : '中文'}${item.pdfPath !== undefined && item.pdfPath.length > 0 ? ' · PDF' : ''}`)
         .fontSize(11)
         .fontColor($r('app.color.text_tertiary'))
         .maxLines(1)
@@ -319,6 +355,46 @@ export struct LiteratureView {
               onAction: () => {
                 this.addDialog.open();
               }
+            })
+
+            Row({ space: 11 }) {
+              Column() {
+                Image($r('app.media.ic_literature'))
+                  .width(20)
+                  .height(20)
+                  .fillColor($r('app.color.primary'))
+              }
+              .width(40)
+              .height(40)
+              .borderRadius(12)
+              .backgroundColor($r('app.color.bg_primary_soft'))
+              .justifyContent(FlexAlign.Center)
+              .alignItems(HorizontalAlign.Center)
+
+              Column({ space: 3 }) {
+                Text('导入 PDF 文献')
+                  .fontSize(14)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.text_primary'))
+                Text('复制到本机，使用系统 PDF 服务阅读')
+                  .fontSize(10)
+                  .fontColor($r('app.color.text_tertiary'))
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+
+              Text(this.importing ? '导入中…' : '选择 PDF')
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.primary'))
+            }
+            .width('100%')
+            .padding({ left: 14, right: 14, top: 11, bottom: 11 })
+            .backgroundColor($r('app.color.bg_elevated'))
+            .borderRadius(AppTheme.RADIUS_LG)
+            .border({ width: 1, color: $r('app.color.border') })
+            .onClick(() => {
+              this.importPdf();
             })
 
             SearchField({
